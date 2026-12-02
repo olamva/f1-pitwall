@@ -292,7 +292,11 @@ const shoot = async (
   } else await page.mouse.move(size.width - 1, 0);
   if (o.wait)
     await step(`--wait ${o.wait}`, o.wait, () => visible(o.wait!).waitFor());
-  if (o.eval) await step("--eval", undefined, () => page.evaluate(o.eval!));
+  if (o.eval)
+    await step("--eval", undefined, async () => {
+      const value = await page.evaluate(o.eval!);
+      if (value !== undefined) console.log(JSON.stringify(value));
+    });
   if (o.drag)
     await step(`--drag ${o.drag} --to ${o.to}`, o.drag, async () => {
       dragged = await drag(

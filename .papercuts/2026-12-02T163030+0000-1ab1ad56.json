@@ -1,0 +1,14 @@
+{
+  "id": "1ab1ad56",
+  "ts": "2026-12-02T16:30:30+00:00",
+  "text": "t3_thread_list with limit 60 returns 57k chars and spills to a file; no field selection",
+  "tags": [
+    "t3",
+    "tools"
+  ],
+  "who": "agent",
+  "model": "opus-5.5",
+  "session": "54bcae92",
+  "where": "t3_thread_list",
+  "branch": "t3/agent-workflow-fixes"
+}
