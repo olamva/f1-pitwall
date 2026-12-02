@@ -151,3 +151,24 @@ This review covers 36 open reports.
 | `19248a02` | left open | Two-driver season data. The report has no fixture. |
 
 The review changes no global instruction file. It changes the personal tool-failures and codex-mirror skills in `~/.agents`.
+
+## Review of 2 December 2026
+
+This review covers 20 open reports.
+
+| IDs | Type | Fault and resolution |
+| --- | --- | --- |
+| `e8ef3bae`, `15c740ae`, `f98671f7` | fixed | Fixed `pnpm shot` step order. `--click`, `--hover`, `--wait`, `--eval` and `--drag` now run in the order given, and each step can repeat. An `--eval` after a reload or a drag prints its result. |
+| `cbcf980a` | fixed | `pnpm shot` reset `spoilers` on each load. The init script now sets it only when it is absent. A reload after `--eval` keeps the new value. |
+| `7da18c12` | fixed | Cleanup of a PR that is not merged. The script waits for auto-merge, then names the PR state in the error. |
+| `ec20e785` | fixed | `node_modules` removal. The cleanup script deletes no files before its checks pass. |
+| `a856c652` | fixed | Auto-mode denials. The pnpm allow rules are in `.claude/settings.json`, and `pnpm logs` replaces the ssh `journalctl` call. |
+| `19248a02` | fixed | Two-driver season data. The local standings show the full grid in this review. |
+| `3c16fe1d` | skill | Headless WebKit does not render `backdrop-filter`. The screenshots skill says to use Chromium. |
+| `889ee72b` | skill | No manifest from Vite. The screenshots skill says to add the home-screen app from the built server port. |
+| `669e27f2` | skill | Replay reset. The live-replay skill says to add `DEV_WATCH=0`. |
+| `aa1dbf8b`, `18f866d6`, `1ab1ad56`, `d3475b18`, `0cda08c9`, `c84a941a`, `b051bdd6` | skill | `gh` node limit, T3 thread list, simulator sessions, and GitHub HTTP 500. The tool-failures skill holds the workarounds. |
+| `ba330263` | left open | Blank iOS 27.2 home-screen app. This review does not reproduce it in a simulator. |
+| `29e5d13e` | left open | Missing `origin/main` ref. The fault does not occur in this review. |
+
+The review changes no global instruction file. It changes the personal tool-failures skill in `~/.agents`.

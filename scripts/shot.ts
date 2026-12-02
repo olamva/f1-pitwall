@@ -13,6 +13,7 @@ import {
 } from "playwright-core";
 import { checkout, git } from "./checkout.ts";
 import { drag, sheets } from "./gesture.ts";
+import { hint } from "./hint.ts";
 import { lock, LOCK } from "./lock.ts";
 
 const SIZES = {
@@ -27,8 +28,13 @@ process.on("uncaughtException", (error) => {
   process.exit(1);
 });
 
-const { values: o, positionals: paths } = parseArgs({
+const {
+  values: o,
+  positionals: paths,
+  tokens,
+} = parseArgs({
   allowPositionals: true,
+  tokens: true,
   options: {
     before: { type: "string" },
     theme: { type: "string", default: "both" },
@@ -40,7 +46,7 @@ const { values: o, positionals: paths } = parseArgs({
     replay: { type: "string", default: process.env.LIVE_REPLAY },
     from: { type: "string", default: process.env.LIVE_REPLAY_FROM ?? "0" },
     play: { type: "string", default: "0" },
-    click: { type: "string", multiple: true, default: [] },
+    click: { type: "string" },
     hover: { type: "string" },
     wait: { type: "string" },
     eval: { type: "string" },
@@ -73,11 +79,11 @@ Start a dev server, open each path in headless WebKit and save PNG files.
   --replay <file>     Replay a recording, such as recordings/2026-bahrain-fp3.jsonl.gz
   --from <minutes>    Start the replay at this minute (default 0)
   --play <seconds>    Capture this many seconds after the replay start (default 0)
-  --click <selector>  Click before the capture; repeat for more steps
-  --hover <selector>  Keep the mouse on this element for the capture
-  --wait <selector>   Wait for this element before the capture
-  --eval <js>         Run this in the page before the capture
-  --drag <point>      Press here, hold, move to --to and release before the capture
+  --click <selector>  Click this element
+  --hover <selector>  Move the mouse onto this element
+  --wait <selector>   Wait for this element
+  --eval <js>         Run this in the page and print a defined result
+  --drag <point>      Press here, hold, move to --to and release
   --to <point>        End of the drag. A point is a selector, x,y or +dx,+dy from the start
   --hold <ms>         Hold time before the drag moves (default 600)
   --video             Record a video and save contact sheets of its frames
@@ -88,6 +94,7 @@ Start a dev server, open each path in headless WebKit and save PNG files.
   --name <name>       File name prefix (default from the path)
   --out <dir>         Output directory (default the T3 attachments directory)
 
+--click, --hover, --wait, --eval and --drag run in the order given. Repeat them for more steps.
 Selectors are Playwright selectors: CSS, text=Reveal or role=button[name="Reveal"].
 A full http URL uses that server. Then --before and --replay are not available.
 With --replay, each capture gets a new server, so all images show the same moment.
@@ -106,6 +113,12 @@ const size =
 if (!size) throw new Error(`Unknown size ${o.size}`);
 if (!o.drag !== !o.to) throw new Error("--drag and --to go together");
 const engine = o.drag && size.isMobile ? "chromium" : o.browser;
+const steps = tokens.flatMap((t) =>
+  t.kind === "option" &&
+  ["click", "hover", "wait", "eval", "drag"].includes(t.name)
+    ? [[t.name, t.value!] as const]
+    : [],
+);
 const themes = o.theme === "both" ? ["dark", "light"] : [o.theme!];
 const [id, code] = o.favourite?.split(":") ?? [];
 const settings = {
@@ -170,72 +183,6 @@ const stop = async (child: ChildProcess) => {
   await once(child, "exit");
 };
 
-const hint = async (page: Page, selector: string) => {
-  const all = await page
-    .locator(selector)
-    .count()
-    .catch(() => -1);
-  if (all < 0) return "The selector is not valid.";
-  if (all) return `${all} matches, but none is visible.`;
-  const text = /^text=(.+)$|name="([^"]+)"|has-text\("([^"]+)"\)/
-    .exec(selector)
-    ?.slice(1)
-    .find(Boolean)
-    ?.replace(/^"|"$/g, "");
-  if (!text) return "No match.";
-  const near = await page.evaluate((text) => {
-    const distance = (a: string, b: string) => {
-      let row = [...Array(b.length + 1).keys()];
-      for (let i = 1; i <= a.length; i++) {
-        const next = [i];
-        for (let j = 1; j <= b.length; j++)
-          next[j] = Math.min(
-            row[j]! + 1,
-            next[j - 1]! + 1,
-            row[j - 1]! + Number(a[i - 1] !== b[j - 1]),
-          );
-        row = next;
-      }
-      return row[b.length]!;
-    };
-    const shown = (e: Element) => {
-      const r = e.getBoundingClientRect();
-      return (
-        e.checkVisibility() &&
-        !e.closest("[inert]") &&
-        r.bottom > 0 &&
-        r.right > 0 &&
-        r.top < innerHeight &&
-        r.left < innerWidth
-      );
-    };
-    const labels = [
-      ...new Set(
-        [
-          ...document.querySelectorAll<HTMLElement>(
-            "button, a, [role], h1, h2, h3, label, summary",
-          ),
-        ]
-          .filter(shown)
-          .map((e) =>
-            e.innerText
-              .trim()
-              .replace(/\s+/g, " ")
-              .replace(/^(.+) \1$/, "$1"),
-          )
-          .filter((t) => t && t.length <= 40),
-      ),
-    ];
-    const query = text.toLowerCase();
-    return labels
-      .map((t) => [t, distance(t.toLowerCase(), query)] as const)
-      .sort((a, b) => a[1] - b[1])
-      .slice(0, 5)
-      .map(([t]) => t);
-  }, text);
-  return `No match. Closest visible labels: ${near.map((t) => JSON.stringify(t)).join(", ")}`;
-};
-
 const errors: string[] = [];
 
 let dragged: readonly [number, number] | undefined;
@@ -280,34 +227,37 @@ const shoot = async (
       .waitForFunction(() => document.fonts.status === "loaded")
       .catch(() => warn("fonts still loading"));
   };
-  await settle();
-  for (const target of o.click!) {
-    await step(`--click ${target}`, target, () => visible(target).click());
-    await settle();
-  }
-  if (o.hover) {
-    await step(`--hover ${o.hover}`, o.hover, () => visible(o.hover!).hover());
-    await page.waitForTimeout(400);
-    await settle();
-  } else await page.mouse.move(size.width - 1, 0);
-  if (o.wait)
-    await step(`--wait ${o.wait}`, o.wait, () => visible(o.wait!).waitFor());
-  if (o.eval)
-    await step("--eval", undefined, async () => {
-      const value = await page.evaluate(o.eval!);
+  const actions: Record<string, (value: string) => Promise<unknown>> = {
+    click: (v) => visible(v).click().then(settle),
+    hover: (v) =>
+      visible(v)
+        .hover()
+        .then(() => page.waitForTimeout(400))
+        .then(settle),
+    wait: (v) => visible(v).waitFor(),
+    eval: async (v) => {
+      const value = await page.evaluate(v);
       if (value !== undefined) console.log(JSON.stringify(value));
-    });
-  if (o.drag)
-    await step(`--drag ${o.drag} --to ${o.to}`, o.drag, async () => {
+    },
+    drag: async (v) => {
       dragged = await drag(
         page,
         size.isMobile,
-        o.drag!,
+        v,
         o.to!,
         Number(o.hold),
         file.replace(/\.png$/, "-held.png"),
       );
-    });
+    },
+  };
+  await settle();
+  if (!o.hover) await page.mouse.move(size.width - 1, 0);
+  for (const [name, value] of steps)
+    await step(
+      name === "eval" ? "--eval" : `--${name} ${value}`,
+      name === "eval" ? undefined : value,
+      () => actions[name]!(value),
+    );
   if (o.element)
     await step(`--element ${o.element}`, o.element, () =>
       visible(o.element!).scrollIntoViewIfNeeded(),
@@ -380,7 +330,7 @@ const capture = async (
       context.setDefaultTimeout(10_000);
       await context.addInitScript(
         ({ confetti, animate }) => {
-          localStorage.setItem("spoilers", "0");
+          localStorage.spoilers ??= "0";
           if (!animate)
             addEventListener(
               "animationstart",

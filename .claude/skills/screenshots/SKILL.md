@@ -36,11 +36,11 @@ Options:
 | `--layout <json>`                  | Mocked live board columns for all sizes. See the gestures section.                  |
 | `--replay <file>`, `--from <min>`  | Replay a recording from a minute. See the live-replay skill.                        |
 | `--play <seconds>`                 | Capture this many seconds after the replay start.                                   |
-| `--click <selector>`               | Click a visible element, then wait for the page. Repeat it for more steps.          |
-| `--hover <selector>`               | Keep the mouse on a visible element, such as `[data-hover]`.                        |
+| `--click <selector>`               | Click a visible element, then wait for the page.                                    |
+| `--hover <selector>`               | Move the mouse onto a visible element, such as `[data-hover]`.                      |
 | `--wait <selector>`                | Wait for a visible element.                                                         |
-| `--eval <js>`                      | Run JavaScript after `--click` and before `--drag`. It prints a defined result.     |
-| `--drag <point>`, `--to <point>`   | Press, hold, drag and release before the capture. See the gestures section.         |
+| `--eval <js>`                      | Run JavaScript in the page. The command prints a defined result.                    |
+| `--drag <point>`, `--to <point>`   | Press, hold, drag and release. See the gestures section.                            |
 | `--hold <ms>`                      | Hold time before the drag moves. The default is 600.                                |
 | `--video`                          | Record a video and save contact sheets of its frames.                               |
 | `--element <selector>`             | Capture one element. The tab bar is hidden.                                         |
@@ -49,13 +49,15 @@ Options:
 | `--animate`                        | Keep animations running, such as the live-dot pulse.                                |
 | `--name`, `--out`                  | File name prefix and output directory.                                              |
 
+`--click`, `--hover`, `--wait`, `--eval` and `--drag` run in the order given. Repeat them for more steps. For example, put an `--eval` after `--drag` to measure the result of the drag.
+
 A full `http://` URL uses a server that already runs. Then `--before` and `--replay` are not available.
 
 ## App state
 
-- The command sets `localStorage.spoilers` to `"0"`. The spoiler gate does not show. The value `"off"` does not turn the gate off.
+- The command sets `localStorage.spoilers` to `"0"` before the first load. The spoiler gate does not show. The value `"off"` does not turn the gate off.
 - The command mocks `/api/settings`. A capture does not change the real settings. Without `--favourite` and `--team`, the app has no favourite.
-- Other `localStorage` keys: `theme` (`system`, `light`, `dark`), `seen`, and `confetti`. Use `--eval` to change them, then reload with `--eval "location.reload()"` and `--wait`.
+- Other `localStorage` keys: `theme` (`system`, `light`, `dark`), `seen`, and `confetti`. To change a key, including `spoilers`, set it and reload in one step, then wait: `--eval 'localStorage.spoilers = "1"; location.reload()' --wait 'text=Reveal'`.
 
 ## Routes
 
@@ -146,9 +148,11 @@ pnpm frames <video> --at 3.5
 - Paused animation frames (`getAnimations()` with a set `currentTime`) miss CSS transitions that start in the same frame. Check the real recording at full size, cropped to the moving edge. Also check the case where the layout moves.
 - Headless WebKit does not move an `opacity: 0` range input on a mouse drag. Use Chromium for a drag on a range input, or set its value and dispatch `input`.
 - The first `/api/pace` request for a round can take more than 60 seconds, because the local servers share the Jolpica rate limit. Request each round once with `curl` before a motion test. The `DATA_DIR` store then keeps it for all worktrees.
+- Headless WebKit does not render `backdrop-filter`. Glass surfaces look see-through. Use `--browser chromium` to check a blur.
 - Desktop WebKit has no `Touch` constructor. Use Chromium with the CDP command `Input.dispatchTouchEvent` for touch gestures.
 - Headless WebKit does not show iOS swipe, overscroll, and home-screen app artifacts. Use the iOS Simulator through the T3 device tools for these bugs.
 - When you finish with the simulator, call `device_close` with `shutdown: true`. `device_close` cannot shut down a simulator that is not open in your thread.
 - `pnpm shot` and `pnpm perf` wait for each other across all worktrees, so only one browser run uses the CPU at a time.
+- The Vite dev server serves no web app manifest. A home-screen app of the Vite URL is then not `display-mode: standalone`, and its top padding differs from production. For a home-screen app test, run `pnpm build`, then add the app from the server port that `pnpm dev` prints as `listening on`.
 - To open the home-screen app in the simulator, run `open com.apple.springboard`, then `press 'label="F1 Pitwall"'`. A tap on the icon by coordinates can open Safari instead.
 - In the simulator, `swipe` is a fling. Use `gesture pan <x> <y> <dx> <dy> <ms>` for a slow drag. Keep the first 150 ms under 8 px of movement, for example `gesture pan 200 300 0 350 8000`.

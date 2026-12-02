@@ -129,7 +129,7 @@ test("cleanup sweep removes merged worktrees and their branches", () => {
     );
     assert.match(
       run("OPEN", task, "1", "--branch-only", "--apply").stderr,
-      /merged PR/,
+      /PR #1 is OPEN/,
     );
     const result = run("MERGED", "--merged", "--branch-only", "--apply");
     assert.equal(result.status, 0, result.stderr);
