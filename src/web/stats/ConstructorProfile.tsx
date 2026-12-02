@@ -14,6 +14,7 @@ import { useBack } from "../Swipe.tsx";
 import { TeamLogo } from "../TeamLogo.tsx";
 import { clinched, latest, teamTables } from "./derive.ts";
 import { Championships } from "./DriverProfile.tsx";
+import { SeasonResults } from "./SeasonResults.tsx";
 
 interface ConstructorProfileProps {
   id: string;
@@ -113,6 +114,7 @@ export const ConstructorProfile = ({
             </div>
           </section>
           {titles.length > 0 && <Championships years={titles} />}
+          <SeasonResults team={id} season={season} />
           <section className="bg-surface overflow-x-auto rounded-xl p-3 sm:p-4">
             <h3 className="font-f1 mb-2 text-xs tracking-wider text-zinc-400 uppercase">
               Seasons
