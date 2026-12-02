@@ -176,9 +176,10 @@ const branch =
     .find((line) => line.startsWith("branch "))
     ?.slice("branch refs/heads/".length) ?? pr.headRefName;
 const head = git(target, "rev-parse", "HEAD");
+if (pr.state !== "MERGED")
+  throw new Error(`PR #${number} is ${pr.state}. Run again after it merges.`);
 if (
   branch === "main" ||
-  pr.state !== "MERGED" ||
   pr.baseRefName !== "main" ||
   !pr.mergeCommit ||
   !contains(cwd, head, pr.headRefOid)

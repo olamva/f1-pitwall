@@ -21,7 +21,7 @@ LIVE_REPLAY=recordings/2026-bahrain-fp3.jsonl.gz LIVE_REPLAY_FROM=25 PORT=0 VITE
 - The server moves all timestamps to the current time. The session is live now. The session clock, the flags, and the car positions work as during the session.
 - `LIVE_REPLAY_FROM` sets the start point in minutes after the start of the recording. The server applies the earlier messages immediately. The default is 0.
 - The replay plays at real speed and does not loop. After the last message, the app shows the end of the session.
-- `pnpm dev` restarts the server after each server edit. The replay then starts again at `LIVE_REPLAY_FROM`.
+- `pnpm dev` restarts the server after each server edit, also after a `pnpm ship` merge. The replay then starts again at `LIVE_REPLAY_FROM`. Add `DEV_WATCH=0` to keep the replay and its rewind history.
 - Click "Continue to live timing" to pass the spoiler gate. Alternatively, set `localStorage.spoilers` to `"0"` before the page loads.
 - A file without `Position.z` lines has no car positions. The app then shows the F1TV token note on the map.
 
