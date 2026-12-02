@@ -81,6 +81,7 @@ export const loginReminders = (expires: number | null, now: number) =>
 
 export async function calendar(year: number, request = fetch): Promise<Race[]> {
   const response = await request(`${BASE}/${year}.json?limit=100`, {
+    headers: { "User-Agent": "f1.ola-vassbotn.no" },
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`calendar ${year}: ${response.status}`);
