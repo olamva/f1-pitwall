@@ -10,7 +10,7 @@ import { Slow } from "./Loading.tsx";
 import { METALS } from "./Podium.tsx";
 import { useHidden } from "./spoilers.ts";
 import { clinched, driverTables, latest, remaining } from "./stats/derive.ts";
-import { SHORT } from "./stats/DriverProfile.tsx";
+import { SHORT } from "./stats/SeasonResults.tsx";
 import { TeamNumber } from "./stats/TeamNumber.tsx";
 
 export const SeasonData = createContext<Season | null>(null);
