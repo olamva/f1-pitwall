@@ -30,6 +30,9 @@ Ship with `pnpm ship "<commit message>" --body "<what changed and why>"`. Use th
 The command formats, commits, merges `origin/main`, runs the typecheck, test and build, pushes, opens the PR and turns on auto-merge.
 Run it again for each later commit. Follow its output for conflicts and for a PR that is already merged.
 Then call `link_pull_request` and `watch_pull_request`, and end the turn. T3 wakes the thread when the checks finish or a comment arrives.
+Load `link_pull_request`, `watch_pull_request` and `unwatch_pull_request` with one ToolSearch call.
+After a ship with `--hold`, call only `link_pull_request`. Call `watch_pull_request` after the user approves and you turn on auto-merge.
+The lint allows 500 lines in each file and limits `complexity`. Run `pnpm --silent lint <file>` after you edit a file. A Claude Code hook does this for you.
 If a check fails, fix it and run `pnpm ship` again.
 Review the final diff. Resolve review feedback within the task scope. Resolve each review thread, because an open thread blocks auto-merge.
 Run each `gh` command as a separate shell call, so the allow rules apply.
@@ -55,6 +58,11 @@ The cleanup output lists the booted simulators. Shut down the ones that you open
 Implement a fix that an investigation shows is worth doing. Do not end with a list of options and a question.
 Ask only about decisions that change the design or need visual approval.
 
+## Production
+
+For a production error, read the server logs first with `pnpm --silent logs`. Add `--since=-1h` or `-n 1000` as needed.
+Do not send test requests to production replay endpoints.
+
 ## Live timing
 
 Test live timing changes with a recorded session. Follow `.claude/skills/live-replay/SKILL.md`.
@@ -70,8 +78,10 @@ Use a solid red surface (`#e10600` to `#7f1d1d`) with white content in light mod
 
 Get explicit visual approval for a noticeable change to layout, navigation, typography, color, component styling, or responsive behavior.
 An isolated correction that keeps the existing design is minor and needs no approval. Ask when the classification is unclear.
+Copy-only text changes, spacing and alignment corrections, and bug fixes that restore the approved look are minor.
+Before you ship a touch, popover or sheet change, check it at phone size in the iOS Simulator.
 Capture screenshots with `pnpm shot`, and follow `.claude/skills/screenshots/SKILL.md`. Do not use the T3 preview tools for screenshots.
 Show the before and after screenshots and ask for approval after the change is complete.
 Put the before and after screenshots in one image with `pnpm shot:compare`. Also show an after image that marks each change with a box, an arrow and a label.
-Ship with `--hold` until the user approves. Then run `gh pr merge <pr-number> --auto --merge`.
+Ship with `--hold` until the user approves. Then run `gh pr merge <pr-number> --auto --merge` and call `watch_pull_request`.
 Treat a missing approval as a blocker. Ask again if a later change alters the approved appearance.

@@ -25,6 +25,16 @@
       "Bash(pnpm ship:*)",
       "Bash(pnpm frames:*)",
       "Bash(pnpm shot:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm logs:*)",
+      "Bash(pnpm perf:*)",
+      "Bash(pnpm --silent lint:*)",
+      "Bash(pnpm --silent logs:*)",
+      "Bash(pnpm --silent ship:*)",
+      "Bash(pnpm --silent shot:*)",
+      "Bash(pnpm --silent test:*)",
+      "Bash(pnpm --silent typecheck:*)",
+      "Bash(pnpm --silent worktree:cleanup:*)",
       "Bash(git checkout --detach origin/main)",
       "mcp__t3-code__link_pull_request",
       "mcp__t3-code__watch_pull_request",
@@ -46,6 +56,19 @@
       "Bash(gh stack merge:*)",
       "Bash(git worktree remove --force:*)",
       "Bash(git worktree remove -f:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/*.ts|\"$CLAUDE_PROJECT_DIR\"/*.tsx) cd \"$CLAUDE_PROJECT_DIR\" && out=$(pnpm --silent lint \"$f\" 2>&1) || { echo \"$out\" >&2; exit 2; };; esac"
+          }
+        ]
+      }
     ]
   }
 }

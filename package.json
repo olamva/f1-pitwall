@@ -9,6 +9,7 @@
     "test": "prettier --check . && oxlint && DATA_DIR= node --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
+    "logs": "ssh -o BatchMode=yes ubuntu@$(dig +short f1.ola-vassbotn.no) sudo journalctl -u f1 --no-pager -n 300",
     "format": "prettier --write .",
     "sessions": "node scripts/sessions.ts",
     "record": "node --env-file-if-exists=.env scripts/record.ts",

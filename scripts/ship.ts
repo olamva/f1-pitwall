@@ -109,5 +109,5 @@ if (pr?.state !== "OPEN") {
 }
 if (!o.hold) run("gh", "pr", "merge", String(pr!.number), "--auto", "--merge");
 console.log(
-  `PR ${pr!.url}, head ${sha}, auto-merge ${o.hold ? "off" : "on"}.\nLink and watch it with the T3 pull request tools, then end the turn.`,
+  `PR ${pr!.url}, head ${sha}, auto-merge ${o.hold ? "off" : "on"}.\n${o.hold ? "Link it with the T3 pull request tools. Watch it after the user approves." : "Link and watch it with the T3 pull request tools, then end the turn."}`,
 );
