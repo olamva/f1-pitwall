@@ -58,6 +58,11 @@ The cleanup output lists the booted simulators. Shut down the ones that you open
 Implement a fix that an investigation shows is worth doing. Do not end with a list of options and a question.
 Ask only about decisions that change the design or need visual approval.
 
+## Production
+
+For a production error, read the server logs first with `pnpm --silent logs`. Add `--since=-1h` or `-n 1000` as needed.
+Do not send test requests to production replay endpoints.
+
 ## Live timing
 
 Test live timing changes with a recorded session. Follow `.claude/skills/live-replay/SKILL.md`.
