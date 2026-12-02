@@ -39,7 +39,7 @@ Options:
 | `--click <selector>`               | Click a visible element, then wait for the page. Repeat it for more steps.          |
 | `--hover <selector>`               | Keep the mouse on a visible element, such as `[data-hover]`.                        |
 | `--wait <selector>`                | Wait for a visible element.                                                         |
-| `--eval <js>`                      | Run JavaScript in the page before the capture.                                      |
+| `--eval <js>`                      | Run JavaScript after `--click` and before `--drag`. It prints a defined result.     |
 | `--drag <point>`, `--to <point>`   | Press, hold, drag and release before the capture. See the gestures section.         |
 | `--hold <ms>`                      | Hold time before the drag moves. The default is 600.                                |
 | `--video`                          | Record a video and save contact sheets of its frames.                               |
