@@ -14,7 +14,7 @@ import { SeasonData } from "./DriverCard.tsx";
 import { useFavourite } from "./favourite.ts";
 import { Flag } from "./Flag.tsx";
 import { Faces } from "./Headshot.tsx";
-import { CalendarList } from "./live/CalendarList.tsx";
+import { CalendarList, Weekend } from "./live/CalendarList.tsx";
 import { LABEL as NAMES, roundAt } from "./live/Countdown.tsx";
 import { Replay } from "./live/CurrentSession.tsx";
 import { CardHead, OpenHint } from "./live/Schedule.tsx";
@@ -41,44 +41,74 @@ const LABELS = {
 const calendarPath = (year: string, round: number, current: boolean) =>
   `/calendar${current && !round ? "" : `/${year}`}${round ? `/${round}` : ""}`;
 
+const weekendOf = (replays: SessionRef[], race: Race) =>
+  replays.filter(
+    (s) =>
+      s.path &&
+      Math.abs(Date.parse(s.start) - Date.parse(race.date)) < 4 * 864e5,
+  );
+
 interface RaceListProps {
   races: Race[];
   tracks: Record<number, Track> | undefined;
   hidden: Set<string>;
+  replays: SessionRef[];
   onOpen: (round: number) => void;
+  onReplay: (session: SessionRef) => void;
 }
 
-const RaceList = ({ races, tracks, hidden, onOpen }: RaceListProps) => (
+const RaceList = ({
+  races,
+  tracks,
+  hidden,
+  replays,
+  onOpen,
+  onReplay,
+}: RaceListProps) => (
   <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-    {races.map((race) => (
-      <article
-        key={race.round}
-        className="bg-surface relative isolate flex flex-col gap-3 rounded-xl p-4 ring-1 ring-zinc-800 transition hover:-translate-y-0.5 hover:ring-zinc-600"
-      >
-        <button
-          type="button"
-          onClick={() => onOpen(race.round)}
-          aria-label={`Results: ${race.name}`}
-          className="peer absolute inset-0 cursor-pointer rounded-xl"
-        />
-        <Circuit track={tracks?.[race.round]} round={race.round} />
-        <CardHead
-          label={new Date(race.date).toLocaleDateString([], {
-            day: "numeric",
-            month: "short",
-            timeZone: "UTC",
-          })}
-          name={race.name}
-          country={race.country}
-          track={race.track}
+    {races.map((race) =>
+      weekendOf(replays, race).length ? (
+        <Weekend
+          key={race.round}
+          sessions={weekendOf(replays, race)}
+          round={race.round}
+          track={tracks?.[race.round]}
+          circuit={race.track}
+          onStart={onReplay}
+          onOpen={() => onOpen(race.round)}
+          podium={<Finish race={race} hidden={hidden} />}
           sprint={race.sprint.length > 0}
         />
-        <div className="mt-auto">
-          <Finish race={race} hidden={hidden} />
-        </div>
-        <OpenHint />
-      </article>
-    ))}
+      ) : (
+        <article
+          key={race.round}
+          className="bg-surface relative isolate flex flex-col gap-3 rounded-xl p-4 ring-1 ring-zinc-800 transition hover:-translate-y-0.5 hover:ring-zinc-600"
+        >
+          <button
+            type="button"
+            onClick={() => onOpen(race.round)}
+            aria-label={`Results: ${race.name}`}
+            className="peer absolute inset-0 cursor-pointer rounded-xl"
+          />
+          <Circuit track={tracks?.[race.round]} round={race.round} />
+          <CardHead
+            label={new Date(race.date).toLocaleDateString([], {
+              day: "numeric",
+              month: "short",
+              timeZone: "UTC",
+            })}
+            name={race.name}
+            country={race.country}
+            track={race.track}
+            sprint={race.sprint.length > 0}
+          />
+          <div className="mt-auto">
+            <Finish race={race} hidden={hidden} />
+          </div>
+          <OpenHint />
+        </article>
+      ),
+    )}
   </div>
 );
 
@@ -122,12 +152,10 @@ const RaceDetail = ({
       !(Date.parse(times?.[kind] ?? "") + SESSION_MS > Date.now()),
   );
   const shown = sessions.includes(session) ? session : sessions.at(-1)!;
-  const replay = replays.find(
+  const replay = weekendOf(replays, race).find(
     (s) =>
-      s.path &&
       s.name.replace(/Shootout$/, "Qualifying") ===
-        NAMES[shown].replace(/^Practice /, "FP") &&
-      Math.abs(Date.parse(s.start) - Date.parse(race.date)) < 4 * 864e5,
+      NAMES[shown].replace(/^Practice /, "FP"),
   );
   return (
     <section className="bg-surface min-w-0 overflow-x-auto rounded-xl p-3 sm:p-4">
@@ -242,7 +270,14 @@ const Races = ({
       </SeasonData>
     );
   return races.length ? (
-    <RaceList races={races} tracks={tracks} hidden={hidden} onOpen={onOpen} />
+    <RaceList
+      races={races}
+      tracks={tracks}
+      hidden={hidden}
+      replays={replays}
+      onOpen={onOpen}
+      onReplay={onReplay}
+    />
   ) : (
     <p className="bg-surface rounded-xl p-4 text-sm text-zinc-400">
       No race results are available for {year}.
