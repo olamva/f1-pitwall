@@ -82,7 +82,7 @@ Keep the other settings in `/etc/f1/env` on the VM, with mode 0600:
 
 Google sign-in uses the callback `https://<host>/.auth/login/google/callback`. The Google OAuth client must list it as an authorized redirect URI. A session lasts 30 days.
 
-The server uses `F1_ORIGIN` as the base URL for F1 archives and live timing. The default is `https://livetiming.formula1.com`. That host refuses Oracle IP addresses, so `F1_ORIGIN` points to the Cloudflare relay in `relay/`.
+The server uses `F1_ORIGIN` as the base URL for F1 archives and live timing. The default is `https://livetiming.formula1.com`. That host refuses Oracle IP addresses, so `F1_ORIGIN` points to the Cloudflare relay in `relay/`. F1 lost the 2022 archive in a 2024 server migration. When F1 denies an archive file, the server gets it from the FastF1 mirror without the F1TV token.
 
 Two Azure accounts in the resource group `f1` make the transcripts. The Azure OpenAI account `f1-speech-b401e2` is in Norway East. The Azure Speech account `f1-voice-se-b401e2` is in Sweden Central. No tool manages them. The VM keeps their keys in `/etc/f1/env`.
 
