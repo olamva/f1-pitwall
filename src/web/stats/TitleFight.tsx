@@ -185,18 +185,17 @@ interface LevelProps {
   mine: Standing;
   theirs: Standing;
   prize: string;
-  event: string;
 }
 
-const Level = ({ a, b, mine, theirs, prize, event }: LevelProps) => {
+const Level = ({ a, b, mine, theirs, prize }: LevelProps) => {
   const e = edge(mine.countback, theirs.countback);
   const [lead, x, y] =
     e.mine > e.theirs ? [a, e.mine, e.theirs] : [b, e.theirs, e.mine];
   return (
     <p className="max-w-lg text-sm text-zinc-400">
-      {`${a} and ${b} are level on ${pts(mine.points)}. The team that scores more at the ${event} takes ${prize}. On equal points, the countback decides, and it includes this race.`}
+      {`${a} take ${prize} if they outscore ${b}.`}
       {e.mine !== e.theirs &&
-        ` Before the race, ${lead} lead with more ${e.position === 1 ? "wins" : `P${e.position} finishes`}: ${x} to ${y}.`}
+        ` ${lead} lead the countback, ${x} ${e.position === 1 ? "wins" : `P${e.position}s`} to ${y}.`}
     </p>
   );
 };
@@ -227,16 +226,7 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
         s.points + maxGain(events, "constructors") < mine.points,
     )
   )
-    return (
-      <Level
-        a={a}
-        b={b}
-        mine={mine}
-        theirs={theirs}
-        prize={prize}
-        event={events[0]!.name}
-      />
-    );
+    return <Level a={a} b={b} mine={mine} theirs={theirs} prize={prize} />;
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
