@@ -73,18 +73,27 @@ export const FightHeading = ({
     <h2 className="font-f1 flex flex-wrap items-center gap-x-3 gap-y-2 text-xl font-bold sm:text-2xl">
       The fight for
       {options.length > 1 ? (
-        <select
-          aria-label="Position"
-          value={done}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="glass-control cursor-pointer px-3 py-1"
-        >
-          {options.map((n) => (
-            <option key={n} value={n}>
-              {label(n)}
-            </option>
-          ))}
-        </select>
+        <span className="relative inline-flex">
+          <select
+            aria-label="Position"
+            value={done}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="glass-control cursor-pointer px-3 py-1"
+            style={{ color: "transparent" }}
+          >
+            {options.map((n) => (
+              <option key={n} value={n}>
+                {n ? label(n) : "The Title"}
+              </option>
+            ))}
+          </select>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-3.25 flex items-center"
+          >
+            {label(done)}
+          </span>
+        </span>
       ) : (
         ` ${label(done)}`
       )}
