@@ -10,9 +10,8 @@ import {
 } from "../../shared/clinch.ts";
 import { DriverHover } from "../DriverCard.tsx";
 import { Flag } from "../Flag.tsx";
-import { ink } from "../ink.ts";
 import { TeamHover } from "../TeamCard.tsx";
-import { StandingTable } from "./Contenders.tsx";
+import { Logo, StandingTable } from "./Contenders.tsx";
 import type { Who } from "./derive.ts";
 import { Lineup } from "./Lineup.tsx";
 
@@ -174,10 +173,7 @@ export const Simulator = ({
             onClick={() => sweep(id)}
             className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700"
           >
-            <span
-              className="h-3 w-1 rounded-sm"
-              style={{ background: ink(who.get(id)?.color) }}
-            />
+            <Logo id={id} who={who} />
             {code(id)} wins all
           </button>
         ))}
@@ -237,10 +233,7 @@ export const Simulator = ({
                   <th key={id} className="p-1 text-xs text-zinc-300">
                     <Hover id={id}>
                       <span className="flex items-center justify-center gap-1.5">
-                        <span
-                          className="h-3 w-1 rounded-sm"
-                          style={{ background: ink(who.get(id)?.color) }}
-                        />
+                        <Logo id={id} who={who} />
                         {code(id)}
                       </span>
                     </Hover>

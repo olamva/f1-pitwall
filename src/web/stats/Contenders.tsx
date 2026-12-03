@@ -13,6 +13,10 @@ import type { Who } from "./derive.ts";
 
 const HOVER = { drivers: DriverHover, constructors: TeamHover };
 
+export const Logo = ({ id, who }: { id: string; who: Map<string, Who> }) => (
+  <TeamLogo team={who.get(id)?.team ?? id} className="block h-4 w-6 shrink-0" />
+);
+
 export interface Column {
   label: string;
   cell: (s: Standing, i: number) => ReactNode;
@@ -63,10 +67,7 @@ export const StandingTable = ({
             <td className="py-2 font-semibold">{first + i}</td>
             <td className="py-2">
               <Hover id={s.id} className="flex w-fit items-center gap-2">
-                <TeamLogo
-                  team={who.get(s.id)?.team ?? s.id}
-                  className="block h-4 w-6"
-                />
+                <Logo id={s.id} who={who} />
                 <span className="whitespace-nowrap">
                   {who.get(s.id)?.name ?? s.id}
                 </span>
