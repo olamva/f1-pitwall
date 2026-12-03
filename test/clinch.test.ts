@@ -244,16 +244,21 @@ test("2026 constructors: level Red Bull keep P3 on a tie, because a McLaren win 
   assert.equal(tieBreak(table, events, "mclaren", "red_bull"), "lose");
 });
 
-test("overlapping fights offer each position that is still open", () => {
-  const table = [s("a", 100, 0), s("b", 90, 0), s("c", 80, 0), s("d", 10, 0)];
+test("a position joins the fight above when its holder can still reach that fight", () => {
+  const table = [
+    s("a", 100, 0),
+    s("b", 90, 0),
+    s("c", 80, 0),
+    s("d", 60, 0),
+    s("e", 50, 0),
+  ];
   const events = [race(24, "R24")];
-  assert.deepEqual(positions(table, events, "drivers"), [0, 1, 2]);
-  assert.deepEqual(contenders(table, events, "drivers", 1), ["a", "b", "c"]);
-  assert.equal(split(table, events, "drivers", 2), 0);
-  assert.equal(split(table, events, "drivers", 3), 3);
+  assert.deepEqual(positions(table, events, "drivers"), [0, 3]);
+  assert.deepEqual(contenders(table, events, "drivers", 3), ["c", "d", "e"]);
+  assert.equal(split(table, events, "drivers", 3), 0);
 });
 
-test("2026 constructors before Abu Dhabi: open positions are P3 to P10", () => {
+test("2026 constructors before Abu Dhabi: the fights are for P3, P5 and P7", () => {
   const table = [
     ["mercedes", 709],
     ["ferrari", 531],
@@ -268,10 +273,7 @@ test("2026 constructors before Abu Dhabi: open positions are P3 to P10", () => {
     ["cadillac", 0],
   ].map(([id, points]) => s(id as string, points as number, 0));
   const events = [race(24, "Abu Dhabi")];
-  assert.deepEqual(
-    positions(table, events, "constructors"),
-    [2, 3, 4, 5, 6, 7, 8, 9],
-  );
+  assert.deepEqual(positions(table, events, "constructors"), [2, 4, 6]);
   assert.deepEqual(split(table, events, "constructors", 4), 4);
   assert.deepEqual(contenders(table.slice(4), events, "constructors", 0), [
     "rb",

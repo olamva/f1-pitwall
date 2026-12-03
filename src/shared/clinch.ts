@@ -160,13 +160,17 @@ export const positions = (
   table: Standing[],
   remaining: Upcoming[],
   champ: Championship,
-): number[] =>
-  table.slice(0, 10).flatMap((_, k) => {
+): number[] => {
+  let above: string[] = [];
+  return table.slice(0, 10).flatMap((s, k) => {
+    if (above.includes(s.id)) return [];
     const base = split(table, remaining, champ, k);
-    return contenders(table.slice(base), remaining, champ, k - base).length > 1
-      ? [k]
-      : [];
+    const ids = contenders(table.slice(base), remaining, champ, k - base);
+    if (ids.length < 2) return [];
+    above = ids;
+    return [k];
   });
+};
 
 export type Earliest =
   | { state: "clinched" }
