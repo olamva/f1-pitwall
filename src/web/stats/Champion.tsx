@@ -135,7 +135,7 @@ export const Champion = ({
   return (
     <section
       ref={ref}
-      className="champion relative flex flex-col pt-6 pb-26 sm:pb-6"
+      className={`champion relative flex flex-col pt-6 ${next ? "pb-26 sm:pb-6" : "pb-6 [--champion-gap:6rem] sm:[--champion-gap:1rem]"}`}
       style={{ "--champion": color } as CSSProperties}
     >
       <Backdrop

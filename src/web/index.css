@@ -1359,7 +1359,8 @@ html:has(dialog[open]) {
 
 .champion {
   min-height: calc(
-    min(100lvh, 100svh + env(safe-area-inset-top)) - var(--champion-top, 0px)
+    min(100lvh, 100svh + env(safe-area-inset-top)) - var(--champion-top, 0px) -
+      var(--champion-gap, 0px)
   );
   color: #fff;
   --color-zinc-50: #fff;
