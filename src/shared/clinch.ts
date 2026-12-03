@@ -139,7 +139,20 @@ const firstFree = (taken: Set<number>): number => {
   return p;
 };
 
-export type Cell = "clinched" | "rival-out" | "open" | null;
+export type Cell = "clinched" | "rival-out" | "open" | "out" | null;
+
+const knockedOut = (
+  table: Standing[],
+  me: Standing,
+  rival: Standing,
+  rest: Upcoming[],
+) => {
+  const best = ceiling(me, rest, "drivers");
+  return [
+    rival,
+    ...table.filter((r) => r.id !== me.id && r.id !== rival.id),
+  ].some((r) => ahead(r, best));
+};
 
 function cell(
   table: Standing[],
@@ -155,6 +168,8 @@ function cell(
   const me = addResult(find(table, id), next.kind, mine === null ? [] : [mine]);
   const safe = (r: Standing, pos: number) =>
     ahead(me, ceiling(addResult(r, next.kind, [pos]), rest, "drivers"));
+  const rival = addResult(find(table, rivalId), next.kind, [theirs]);
+  if (knockedOut(table, me, rival, rest)) return "out";
   if (!safe(find(table, rivalId), theirs)) return "open";
   return table.every(
     (r) => r.id === id || r.id === rivalId || safe(r, firstFree(taken)),
