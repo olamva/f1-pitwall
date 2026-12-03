@@ -150,7 +150,7 @@ const ResultsTable = <T extends Entry>({
                   type="button"
                   onClick={() => openDriver(row.driver)}
                   disabled={!row.driver}
-                  className={`cursor-pointer text-left before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 after:absolute after:inset-0 hover:before:bg-zinc-800/50 disabled:cursor-default sm:before:-inset-x-4 ${row.driver === favourite ? "before:bg-zinc-800" : teamRow(row.team)}`}
+                  className={`cursor-pointer text-left whitespace-nowrap before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 after:absolute after:inset-0 hover:before:bg-zinc-800/50 disabled:cursor-default sm:before:-inset-x-4 ${row.driver === favourite ? "before:bg-zinc-800" : teamRow(row.team)}`}
                 >
                   <TeamHover id={row.team} className={BADGE}>
                     <TeamLogo team={row.team} className="block h-4 w-6" />
