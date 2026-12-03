@@ -56,7 +56,7 @@ test("2025 finale: Norris had not clinched, Russell was out", () => {
   );
 });
 
-test("2025 finale matrix: P3 behind a Verstappen win was enough, P4 was not", () => {
+test("2025 finale matrix: P3 behind a Verstappen win was enough, P4 knocked Norris out", () => {
   const m = clinchMatrix(
     beforeAbuDhabi2025,
     abuDhabi,
@@ -66,7 +66,7 @@ test("2025 finale matrix: P3 behind a Verstappen win was enough, P4 was not", ()
   const at = (mine: number | null, theirs: number) =>
     m.cells[m.mine.indexOf(mine)]![m.theirs.indexOf(theirs)];
   assert.equal(at(3, 1), "clinched");
-  assert.equal(at(4, 1), "open");
+  assert.equal(at(4, 1), "out");
   assert.equal(at(4, 2), "clinched");
   assert.equal(at(null, 11), "rival-out");
   assert.equal(at(2, 2), null);
