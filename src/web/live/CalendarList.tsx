@@ -123,8 +123,12 @@ const dates = (sessions: SessionRef[]) =>
     timeZone: "UTC",
   }).formatRange(day(sessions[0]), day(sessions.at(-1)!));
 
-const kindOf = (name: string) =>
-  SESSIONS.find((kind) => LABEL[kind].replace(/^Practice /, "FP") === name);
+export const kindOf = (name: string) =>
+  SESSIONS.find(
+    (kind) =>
+      LABEL[kind].replace(/^Practice /, "FP") ===
+      name.replace(/Shootout$/, "Qualifying"),
+  );
 
 const Preview = ({ session, kind, round, hidden, ...props }: PreviewProps) => (
   <>
@@ -192,7 +196,7 @@ const SessionButton = ({
 const weekday = (s: SessionRef) =>
   day(s).toLocaleDateString([], { weekday: "short", timeZone: "UTC" });
 
-export const Weekend = ({
+const Weekend = ({
   sessions,
   round,
   track,
@@ -266,6 +270,59 @@ export const Weekend = ({
         {onOpen && <OpenHint />}
       </article>
     </HoverCard>
+  );
+};
+
+interface PastWeekendProps {
+  sessions: SessionRef[];
+  year: string;
+  race: Race;
+  races: Race[];
+  track: Track | undefined;
+  hidden: Set<string>;
+  onStart: (session: SessionRef) => void;
+  onOpen: () => void;
+}
+
+export const PastWeekend = ({
+  sessions,
+  year,
+  race,
+  races,
+  track,
+  hidden,
+  onStart,
+  onOpen,
+}: PastWeekendProps) => {
+  const preview: Previewer = (s) => {
+    const kind = kindOf(s.name);
+    return (
+      kind && (
+        <Preview
+          session={s}
+          kind={kind}
+          year={year}
+          round={race.round}
+          races={races}
+          hidden={hidden}
+        />
+      )
+    );
+  };
+  const latest = sessions.findLast((s) => kindOf(s.name));
+  return (
+    <Weekend
+      sessions={sessions}
+      round={race.round}
+      track={track}
+      circuit={race.track}
+      onStart={onStart}
+      onOpen={onOpen}
+      preview={preview}
+      card={latest && preview(latest)}
+      podium={<Finish race={race} hidden={hidden} />}
+      sprint={race.sprint.length > 0}
+    />
   );
 };
 
