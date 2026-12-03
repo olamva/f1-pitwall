@@ -14,7 +14,7 @@ import { SeasonData } from "./DriverCard.tsx";
 import { useFavourite } from "./favourite.ts";
 import { Flag } from "./Flag.tsx";
 import { Faces } from "./Headshot.tsx";
-import { CalendarList, Weekend } from "./live/CalendarList.tsx";
+import { CalendarList, kindOf, PastWeekend } from "./live/CalendarList.tsx";
 import { LABEL as NAMES, roundAt } from "./live/Countdown.tsx";
 import { Replay } from "./live/CurrentSession.tsx";
 import { CardHead, OpenHint } from "./live/Schedule.tsx";
@@ -49,6 +49,7 @@ const weekendOf = (replays: SessionRef[], race: Race) =>
   );
 
 interface RaceListProps {
+  year: string;
   races: Race[];
   tracks: Record<number, Track> | undefined;
   hidden: Set<string>;
@@ -58,6 +59,7 @@ interface RaceListProps {
 }
 
 const RaceList = ({
+  year,
   races,
   tracks,
   hidden,
@@ -68,16 +70,16 @@ const RaceList = ({
   <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
     {races.map((race) =>
       weekendOf(replays, race).length ? (
-        <Weekend
+        <PastWeekend
           key={race.round}
           sessions={weekendOf(replays, race)}
-          round={race.round}
+          year={year}
+          race={race}
+          races={races}
           track={tracks?.[race.round]}
-          circuit={race.track}
+          hidden={hidden}
           onStart={onReplay}
           onOpen={() => onOpen(race.round)}
-          podium={<Finish race={race} hidden={hidden} />}
-          sprint={race.sprint.length > 0}
         />
       ) : (
         <article
@@ -152,11 +154,7 @@ const RaceDetail = ({
       !(Date.parse(times?.[kind] ?? "") + SESSION_MS > Date.now()),
   );
   const shown = sessions.includes(session) ? session : sessions.at(-1)!;
-  const replay = weekendOf(replays, race).find(
-    (s) =>
-      s.name.replace(/Shootout$/, "Qualifying") ===
-      NAMES[shown].replace(/^Practice /, "FP"),
-  );
+  const replay = weekendOf(replays, race).find((s) => kindOf(s.name) === shown);
   return (
     <section className="bg-surface min-w-0 overflow-x-auto rounded-xl p-3 sm:p-4">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -271,6 +269,7 @@ const Races = ({
     );
   return races.length ? (
     <RaceList
+      year={year}
       races={races}
       tracks={tracks}
       hidden={hidden}
