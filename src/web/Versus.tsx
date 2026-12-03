@@ -23,6 +23,7 @@ interface VersusProps {
 
 const INK = "#15151e";
 const SLANT = 7;
+const HEAD = 18;
 
 const clip = (seam: number, right: boolean) =>
   right
@@ -88,18 +89,18 @@ const Figures = ({ side, gone, right, seam, cars }: PanelProps) => {
         ]
       : [],
   );
-  const room = right ? 100 - seam : seam;
-  const inset = right ? -7 : -2;
+  const room = right ? 100 - seam - SLANT / 2 : seam + SLANT / 2;
+  const narrow = room < 40;
+  const head = (back: boolean) =>
+    room * (narrow ? (back ? 0.2 : 0.55) : back ? 0.72 : 0.3) - HEAD;
   const figure = (id: string, back: boolean, extra: string) => (
     <Figure
       key={id}
       id={id}
       pose={right ? "right" : "left"}
       transform={BODY}
-      className={`absolute h-[160%] max-w-none drop-shadow-[0_8px_24px_rgb(0_0_0/0.5)] transition-[top,left,right,filter] duration-500 ${back && room < 40 ? "top-[9%] brightness-75" : "top-[5%]"} ${extra}`}
-      style={{
-        [right ? "right" : "left"]: `${back ? room / 2 + inset : inset}%`,
-      }}
+      className={`absolute h-[160%] max-w-none drop-shadow-[0_8px_24px_rgb(0_0_0/0.5)] transition-[top,left,right,filter] duration-500 ${back && narrow ? "top-[9%] brightness-75" : "top-[5%]"} ${extra}`}
+      style={{ [right ? "right" : "left"]: `${head(back)}%` }}
     />
   );
   return (

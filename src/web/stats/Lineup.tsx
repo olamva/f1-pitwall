@@ -49,7 +49,7 @@ export const Lineup = ({
   if (champ !== "drivers" || field.length < 2) return null;
   return (
     <div className="mb-3">
-      <p className="font-f1 mb-2 text-center text-sm font-bold tracking-wider">
+      <p className="font-f1 mb-2 flex flex-wrap justify-center text-sm font-bold tracking-wider">
         {field.map((s, i) => (
           <span key={s.id}>
             {i > 0 && <span className="px-1.5 text-zinc-500">vs</span>}
