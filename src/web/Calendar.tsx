@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import {
   SESSION_MS,
   type RaceArchive,
+  type Round,
   type Season,
   type SeasonStandings,
 } from "../shared/season.ts";
@@ -124,8 +125,9 @@ const RaceDetail = ({
   const replay = replays.find(
     (s) =>
       s.path &&
-      s.name === NAMES[shown].replace(/^Practice /, "FP") &&
-      Math.abs(Date.parse(s.start) - Date.parse(times?.[shown] ?? "")) < 864e5,
+      s.name.replace(/Shootout$/, "Qualifying") ===
+        NAMES[shown].replace(/^Practice /, "FP") &&
+      Math.abs(Date.parse(s.start) - Date.parse(race.date)) < 4 * 864e5,
   );
   return (
     <section className="bg-surface min-w-0 overflow-x-auto rounded-xl p-3 sm:p-4">
@@ -265,17 +267,38 @@ const find = (races: Race[], round: number, name?: string) =>
       races.find((entry) => entry.round === round))
     : undefined;
 
+const useReplays = (
+  path: string | null,
+  year: string | null,
+  season: Season | null,
+) => {
+  const shown = Number(path?.slice(0, 4) ?? year ?? season?.year);
+  return useJson<SessionRef[]>(
+    shown >= 2018 ? `/api/replay/sessions?year=${shown}` : null,
+    10 * 60_000,
+  );
+};
+
+const loadingRound = (
+  session: SessionRef,
+  race: Race | undefined,
+  rounds: Round[],
+) => ({
+  year: session.path.slice(0, 4),
+  round: race?.round ?? roundAt(rounds, Date.parse(session.start)),
+});
+
 interface CalendarProps {
   season: Loaded<Season>;
   onPlaying: (playing: boolean) => void;
 }
 
 export const Calendar = ({ season, onPlaying }: CalendarProps) => {
-  const sessions = useJson<SessionRef[]>("/api/replay/sessions", 10 * 60_000);
   const [start] = useState(fromPath);
   const [year, setYear] = useState(start.year);
   const [round, setRound] = useState(start.round);
   const [path, setPath] = useState(start.path);
+  const sessions = useReplays(path, year, season.data);
   const [name, setName] = useState<string>();
   const pushed = useRef(false);
   const shown = year ?? String(season.data?.year ?? currentYear);
@@ -326,12 +349,7 @@ export const Calendar = ({ season, onPlaying }: CalendarProps) => {
     return <Loading error={season.error ?? sessions.error} />;
   if (chosen)
     return (
-      <LoadingRound
-        value={{
-          year: String(season.data.year),
-          round: roundAt(season.data.rounds, Date.parse(chosen.start)),
-        }}
-      >
+      <LoadingRound value={loadingRound(chosen, race, season.data.rounds)}>
         <Replay
           key={chosen.path}
           session={chosen}
