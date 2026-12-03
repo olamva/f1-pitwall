@@ -1,12 +1,13 @@
 import { useMemo, useState, type Ref } from "react";
 import {
-  fights,
+  contenders,
+  positions,
   settled,
+  split,
   type Championship,
   type Standing,
   type Upcoming,
 } from "../../shared/clinch.ts";
-import { Tabs } from "../Tabs.tsx";
 
 export const usePosition = (
   table: Standing[],
@@ -18,12 +19,21 @@ export const usePosition = (
     [table, events, champ],
   );
   const options = useMemo(
-    () => fights(table, events, champ),
+    () => positions(table, events, champ),
     [table, events, champ],
   );
   const [chosen, setChosen] = useState(won);
   const done = options.includes(chosen) ? chosen : (options[0] ?? won);
-  return { won, options, done, setChosen };
+  const base = useMemo(
+    () => split(table, events, champ, done),
+    [table, events, champ, done],
+  );
+  const rest = useMemo(() => table.slice(base), [table, base]);
+  const alive = useMemo(
+    () => contenders(rest, events, champ, done - base),
+    [rest, events, champ, done, base],
+  );
+  return { won, base, options, done, setChosen, rest, alive };
 };
 
 export const usePair = (alive: string[]) => {
@@ -36,6 +46,8 @@ export const usePair = (alive: string[]) => {
       : (alive.find((id) => id !== focus) ?? "");
   return { focus, rival, setFocus, setRival };
 };
+
+const label = (n: number) => (n ? `P${n + 1}` : "the title");
 
 interface FightHeadingProps {
   options: number[];
@@ -58,20 +70,34 @@ export const FightHeading = ({
     ref={ref}
     className="flex scroll-mt-3 flex-wrap items-end justify-between gap-x-4 gap-y-3 px-1 pt-2"
   >
-    <div className="flex flex-wrap items-center gap-3">
-      <h2 className="font-f1 text-xl font-bold sm:text-2xl">
-        The fight for
-        {options.length < 2 && ` ${done ? `P${done + 1}` : "the title"}`}
-      </h2>
-      {options.length > 1 && (
-        <Tabs
-          items={options.map((n) => `P${n + 1}`)}
-          value={`P${done + 1}`}
-          onChange={(p) => onChange(Number(p.slice(1)) - 1)}
-          small
-        />
+    <h2 className="font-f1 flex flex-wrap items-center gap-x-3 gap-y-2 text-xl font-bold sm:text-2xl">
+      The fight for
+      {options.length > 1 ? (
+        <span className="relative inline-flex">
+          <select
+            aria-label="Position"
+            value={done}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="glass-control cursor-pointer px-3 py-1"
+            style={{ color: "transparent" }}
+          >
+            {options.map((n) => (
+              <option key={n} value={n}>
+                {n ? label(n) : "The Title"}
+              </option>
+            ))}
+          </select>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-3.25 flex items-center"
+          >
+            {label(done)}
+          </span>
+        </span>
+      ) : (
+        ` ${label(done)}`
       )}
-    </div>
+    </h2>
     <p className="font-f1 flex items-center gap-2 uppercase">
       <span className="tabular text-3xl leading-none font-black sm:text-4xl">
         {gain}

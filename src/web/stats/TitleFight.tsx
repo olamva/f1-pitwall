@@ -5,7 +5,6 @@ import {
   constructorNeeds,
   finishesAtLeast,
   finishesAtMost,
-  isEliminated,
   maxGain,
   OUTSIDE,
   othersAfterWin,
@@ -44,6 +43,7 @@ interface MatrixProps {
   rival: string;
   who: Map<string, Who>;
   prize: string;
+  slack: number;
 }
 
 const pos = (p: number | null) =>
@@ -61,10 +61,18 @@ const list = (items: string[]) =>
     ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
     : items.join(" and ");
 
-const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
+const Matrix = ({
+  table,
+  events,
+  focus,
+  rival,
+  who,
+  prize,
+  slack,
+}: MatrixProps) => {
   const m = useMemo(
-    () => clinchMatrix(table, events, focus, rival),
-    [table, events, focus, rival],
+    () => clinchMatrix(table, events, focus, rival, slack),
+    [table, events, focus, rival, slack],
   );
   const limits = useMemo(
     () => othersAfterWin(table, events, focus, rival),
@@ -84,6 +92,13 @@ const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
     open: "Still open",
     out: `${a} is out`,
   };
+  if (!states.has("clinched") && !states.has("rival-out"))
+    return (
+      <p className="text-sm text-zinc-400">
+        {who.get(focus)?.name ?? focus} cannot secure {prize} at the{" "}
+        {events[0]!.name}.
+      </p>
+    );
   return (
     <div className="space-y-3">
       <div className="grid max-w-lg grid-cols-[auto_auto_repeat(11,minmax(0,1fr))] gap-0.5 text-[11px] tracking-tight">
@@ -138,7 +153,8 @@ const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
             </span>
           ))}
       </div>
-      {!limits.some((l) => l.from === null) &&
+      {!slack &&
+        !limits.some((l) => l.from === null) &&
         states.has("rival-out") &&
         limits.length > 0 && (
           <p className="text-sm text-zinc-400">
@@ -163,23 +179,32 @@ const Places = ({ list, empty }: { list: Finish[]; empty: string }) => (
   </span>
 );
 
-const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
+const Needs = ({
+  table,
+  events,
+  focus,
+  rival,
+  who,
+  prize,
+  slack,
+}: MatrixProps) => {
   const all = useMemo(
-    () => constructorNeeds(table, events, focus, rival),
-    [table, events, focus, rival],
+    () => constructorNeeds(table, events, focus, rival, slack),
+    [table, events, focus, rival, slack],
   );
   const needs = all.filter(
     (n, i) => n.need !== null && n.need !== all[i - 1]?.need,
   );
   const margins = useMemo(
-    () => outscoreBy(table, events, focus, rival),
-    [table, events, focus, rival],
+    () => (slack ? null : outscoreBy(table, events, focus, rival)),
+    [table, events, focus, rival, slack],
   );
   const [a, b] = [who.get(focus)?.name ?? focus, who.get(rival)?.name ?? rival];
   const [mine, theirs] = [focus, rival].map((id) =>
     table.find((s) => s.id === id)!,
   ) as [Standing, Standing];
   if (
+    !slack &&
     events.length === 1 &&
     mine.points === theirs.points &&
     table.every(
@@ -300,13 +325,18 @@ export const TitleFight = ({
   events,
   who,
 }: TitleFightProps) => {
-  const { won, options, done, setChosen } = usePosition(full, events, champ);
-  const table = full.slice(done);
+  const {
+    won,
+    base,
+    options,
+    done,
+    setChosen,
+    rest: table,
+    alive,
+  } = usePosition(full, events, champ);
+  const slack = done - base;
   const place = done ? `P${done + 1}` : "";
   const prize = place || "the title";
-  const alive = table
-    .filter((s) => !isEliminated(table, events, s.id, champ))
-    .map((s) => s.id);
   const { focus, rival, setFocus, setRival } = usePair(alive);
   const gain = maxGain(events, champ);
   const fight = options.length > 0;
@@ -356,6 +386,7 @@ export const TitleFight = ({
               events={events}
               alive={alive}
               who={who}
+              base={base}
               done={done}
               gain={gain}
             />
@@ -390,6 +421,7 @@ export const TitleFight = ({
                   rival={rival}
                   who={who}
                   prize={prize}
+                  slack={slack}
                 />
               ) : (
                 <Needs
@@ -399,6 +431,7 @@ export const TitleFight = ({
                   rival={rival}
                   who={who}
                   prize={prize}
+                  slack={slack}
                 />
               )}
             </section>
@@ -410,7 +443,8 @@ export const TitleFight = ({
             contenders={alive}
             who={who}
             prize={prize}
-            settled={done}
+            settled={base}
+            slack={slack}
           />
         </>
       )}

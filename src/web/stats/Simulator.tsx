@@ -10,8 +10,8 @@ import {
 } from "../../shared/clinch.ts";
 import { DriverHover } from "../DriverCard.tsx";
 import { Flag } from "../Flag.tsx";
-import { ink } from "../ink.ts";
 import { TeamHover } from "../TeamCard.tsx";
+import { Logo, StandingTable } from "./Contenders.tsx";
 import type { Who } from "./derive.ts";
 import { Lineup } from "./Lineup.tsx";
 
@@ -23,6 +23,7 @@ interface SimulatorProps {
   who: Map<string, Who>;
   prize: string;
   settled: number;
+  slack: number;
 }
 
 type Row = Record<string, (number | undefined)[]>;
@@ -83,6 +84,7 @@ export const Simulator = ({
   who,
   prize,
   settled,
+  slack,
 }: SimulatorProps) => {
   const [grid, setGrid] = useState<Row[]>([]);
   const cars = champ === "drivers" ? 1 : 2;
@@ -127,7 +129,7 @@ export const Simulator = ({
       ]),
     ),
   );
-  const result = simulate(table, events, clean, champ);
+  const result = simulate(table, events, clean, champ, slack, contenders);
   const picked = clean.some((row) =>
     Object.values(row).some((ps) => ps.length),
   );
@@ -147,6 +149,7 @@ export const Simulator = ({
     .map((s, i) => ({ ...s, rank: settled + i + 1 }))
     .filter((s) => contenders.includes(s.id));
   const leader = standings[0]?.points ?? 0;
+  const first = standings[0]?.rank ?? settled + 1;
   return (
     <section className="bg-surface space-y-3 rounded-xl p-3">
       <div className="flex items-center gap-3">
@@ -170,10 +173,7 @@ export const Simulator = ({
             onClick={() => sweep(id)}
             className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700"
           >
-            <span
-              className="h-3 w-1 rounded-sm"
-              style={{ background: ink(who.get(id)?.color) }}
-            />
+            <Logo id={id} who={who} />
             {code(id)} wins all
           </button>
         ))}
@@ -206,29 +206,22 @@ export const Simulator = ({
         gain={maxGain(events, champ)}
       />
       <div className="space-y-3 lg:flex lg:items-start lg:gap-4 lg:space-y-0">
-        <ol className="tabular grid gap-1 text-sm lg:order-last lg:w-72 lg:shrink-0">
-          {standings.map((s, i) => (
-            <li
-              key={s.id}
-              className="flex items-center gap-2 rounded-md bg-zinc-800/40 px-2 py-1"
-            >
-              <span className="w-4 text-right text-xs text-zinc-500">
-                {s.rank}
-              </span>
-              <span
-                className="h-4 w-1 rounded-sm"
-                style={{ background: ink(who.get(s.id)?.color) }}
-              />
-              <Hover id={s.id} className="truncate">
-                {who.get(s.id)?.name ?? s.id}
-              </Hover>
-              <span className="ml-auto font-semibold">{s.points}</span>
-              <span className="w-10 text-right text-xs text-zinc-500">
-                {i ? `−${leader - s.points}` : ""}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <StandingTable
+            champ={champ}
+            rows={standings}
+            first={first}
+            who={who}
+            columns={[
+              { label: "Pts", cell: (s) => s.points },
+              {
+                label: "Gap",
+                muted: true,
+                cell: (s, i) => (i ? `−${leader - s.points}` : ""),
+              },
+            ]}
+          />
+        </div>
         <div className="min-w-0 overflow-x-auto lg:flex-1">
           <table className="text-sm">
             <thead>
@@ -240,10 +233,7 @@ export const Simulator = ({
                   <th key={id} className="p-1 text-xs text-zinc-300">
                     <Hover id={id}>
                       <span className="flex items-center justify-center gap-1.5">
-                        <span
-                          className="h-3 w-1 rounded-sm"
-                          style={{ background: ink(who.get(id)?.color) }}
-                        />
+                        <Logo id={id} who={who} />
                         {code(id)}
                       </span>
                     </Hover>
