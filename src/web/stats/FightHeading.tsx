@@ -41,6 +41,8 @@ interface FightHeadingProps {
   options: number[];
   done: number;
   onChange: (n: number) => void;
+  gain: number;
+  events: number;
   ref: Ref<HTMLDivElement>;
 }
 
@@ -48,22 +50,37 @@ export const FightHeading = ({
   options,
   done,
   onChange,
+  gain,
+  events,
   ref,
 }: FightHeadingProps) => (
   <div
     ref={ref}
-    className="flex scroll-mt-3 flex-wrap items-center justify-between gap-2 px-1 pt-2"
+    className="flex scroll-mt-3 flex-wrap items-end justify-between gap-x-4 gap-y-3 px-1 pt-2"
   >
-    <h2 className="font-f1 text-lg font-bold">
-      {done ? `The fight for P${done + 1}` : "The title fight"}
-    </h2>
-    {options.length > 1 && (
-      <Tabs
-        items={options.map((n) => `P${n + 1}`)}
-        value={`P${done + 1}`}
-        onChange={(p) => onChange(Number(p.slice(1)) - 1)}
-        small
-      />
-    )}
+    <div className="flex flex-wrap items-center gap-3">
+      <h2 className="font-f1 text-xl font-bold sm:text-2xl">
+        The fight for
+        {options.length < 2 && ` ${done ? `P${done + 1}` : "the title"}`}
+      </h2>
+      {options.length > 1 && (
+        <Tabs
+          items={options.map((n) => `P${n + 1}`)}
+          value={`P${done + 1}`}
+          onChange={(p) => onChange(Number(p.slice(1)) - 1)}
+          small
+        />
+      )}
+    </div>
+    <p className="font-f1 flex items-baseline gap-2 uppercase">
+      <span className="tabular text-3xl leading-none font-black sm:text-4xl">
+        {gain}
+      </span>
+      <span className="text-[10px] leading-tight font-bold tracking-[0.15em] text-zinc-400 sm:text-xs">
+        pts left
+        <br />
+        {events} {events === 1 ? "event" : "events"}
+      </span>
+    </p>
   </div>
 );
