@@ -4,7 +4,6 @@ import {
   clinchMatrix,
   constructorNeeds,
   earliestClinch,
-  edge,
   finishesAtLeast,
   finishesAtMost,
   isEliminated,
@@ -13,6 +12,7 @@ import {
   othersAfterWin,
   outscoreBy,
   settled,
+  tieBreak,
   type Cell,
   type Championship,
   type Earliest,
@@ -30,7 +30,7 @@ import { TeamHover } from "../TeamCard.tsx";
 import { Champion } from "./Champion.tsx";
 import { Faceoff } from "./Faceoff.tsx";
 import { Lineup } from "./Lineup.tsx";
-import { Margin } from "./Margin.tsx";
+import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
 import type { Who } from "./derive.ts";
 
@@ -179,27 +179,6 @@ const Places = ({ list, empty }: { list: Finish[]; empty: string }) => (
   </span>
 );
 
-interface LevelProps {
-  a: string;
-  b: string;
-  mine: Standing;
-  theirs: Standing;
-  prize: string;
-}
-
-const Level = ({ a, b, mine, theirs, prize }: LevelProps) => {
-  const e = edge(mine.countback, theirs.countback);
-  const [lead, x, y] =
-    e.mine > e.theirs ? [a, e.mine, e.theirs] : [b, e.theirs, e.mine];
-  return (
-    <p className="max-w-lg text-sm text-zinc-400">
-      {`${a} take ${prize} if they outscore ${b}.`}
-      {e.mine !== e.theirs &&
-        ` ${lead} lead the countback, ${x} ${e.position === 1 ? "wins" : `P${e.position}s`} to ${y}.`}
-    </p>
-  );
-};
-
 const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
   const all = useMemo(
     () => constructorNeeds(table, events, focus, rival),
@@ -226,7 +205,21 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
         s.points + maxGain(events, "constructors") < mine.points,
     )
   )
-    return <Level a={a} b={b} mine={mine} theirs={theirs} prize={prize} />;
+    return (
+      <Level
+        ties={[
+          [focus, rival],
+          [rival, focus],
+        ].map(([id, r]) => ({
+          id: id!,
+          rival: r!,
+          tie: tieBreak(table, events, id!, r!),
+        }))}
+        who={who}
+        prize={prize}
+        event={events[0]!.name}
+      />
+    );
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
