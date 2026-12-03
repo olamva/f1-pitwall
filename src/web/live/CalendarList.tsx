@@ -192,7 +192,7 @@ const SessionButton = ({
 const weekday = (s: SessionRef) =>
   day(s).toLocaleDateString([], { weekday: "short", timeZone: "UTC" });
 
-const Weekend = ({
+export const Weekend = ({
   sessions,
   round,
   track,
