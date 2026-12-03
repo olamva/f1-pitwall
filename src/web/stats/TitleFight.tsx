@@ -69,6 +69,7 @@ const STYLE: Record<NonNullable<Cell>, string> = {
   clinched: "bg-emerald-600 font-semibold text-white",
   "rival-out": "bg-emerald-950 text-emerald-300",
   open: "bg-zinc-800/50 text-zinc-400",
+  out: "bg-red-950 text-red-300 light:bg-red-900 light:text-white",
 };
 
 const list = (items: string[]) =>
@@ -97,6 +98,7 @@ const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
     clinched: `${a} secures ${prize}`,
     "rival-out": `${b} is out, ${a} needs other results`,
     open: "Still open",
+    out: `${a} is out`,
   };
   return (
     <div className="space-y-3">
@@ -143,7 +145,7 @@ const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
         ))}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
-        {(["clinched", "rival-out", "open"] as const)
+        {(["clinched", "rival-out", "open", "out"] as const)
           .filter((k) => states.has(k))
           .map((k) => (
             <span key={k} className="flex items-center gap-1.5">
