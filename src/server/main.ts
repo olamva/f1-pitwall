@@ -270,9 +270,16 @@ app.get("/api/radio/transcript", async (c) => {
     : c.json({ error: "Sign in with Google to transcribe radio." }, 401);
 });
 
-app.get("/api/replay/sessions", async (c) =>
-  c.json(await seasonSessions(await seasonYear())),
-);
+app.get("/api/replay/sessions", async (c) => {
+  const year = Number(c.req.query("year") ?? (await seasonYear()));
+  if (
+    !Number.isInteger(year) ||
+    year < 2018 ||
+    year > new Date().getUTCFullYear()
+  )
+    return c.json({ error: "Invalid season." }, 400);
+  return c.json(await seasonSessions(year));
+});
 
 const withReplay = async (path: string | undefined): Promise<Replay> =>
   replay(path ?? "");
