@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import { Hint } from "../Hint.tsx";
 import {
   clinchMatrix,
@@ -11,7 +11,6 @@ import {
   OUTSIDE,
   othersAfterWin,
   outscoreBy,
-  settled,
   tieBreak,
   type Cell,
   type Championship,
@@ -29,6 +28,7 @@ import { Pick } from "../Pick.tsx";
 import { TeamHover } from "../TeamCard.tsx";
 import { Champion } from "./Champion.tsx";
 import { Faceoff } from "./Faceoff.tsx";
+import { FightHeading, usePair, usePosition } from "./FightHeading.tsx";
 import { Lineup } from "./Lineup.tsx";
 import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
@@ -325,27 +325,21 @@ export const TitleFight = ({
   events,
   who,
 }: TitleFightProps) => {
-  const done = useMemo(
-    () => settled(full, events, champ),
-    [full, events, champ],
-  );
+  const { won, options, done, setChosen } = usePosition(full, events, champ);
   const table = full.slice(done);
   const place = done ? `P${done + 1}` : "";
   const prize = place || "the title";
   const alive = table
     .filter((s) => !isEliminated(table, events, s.id, champ))
     .map((s) => s.id);
-  const [focus, setFocus] = useState(alive[0] ?? "");
-  const [picked, setRival] = useState(alive[1] ?? "");
-  const rival =
-    picked !== focus ? picked : (alive.find((id) => id !== focus) ?? "");
+  const { focus, rival, setFocus, setRival } = usePair(alive);
   const gain = maxGain(events, champ);
-  const fight = events.length > 0 && table.length > 1;
-  const nextRef = useRef<HTMLHeadingElement>(null);
+  const fight = options.length > 0;
+  const nextRef = useRef<HTMLDivElement>(null);
   const Hover = HOVER[champ];
   return (
     <div className="space-y-4">
-      {done > 0 && (
+      {won > 0 && (
         <Champion
           champ={champ}
           season={season}
@@ -361,16 +355,16 @@ export const TitleFight = ({
           }
         />
       )}
-      {!done && !events.length && (
+      {!won && !events.length && (
         <p className="text-zinc-400">The season is over.</p>
       )}
-      {done > 0 && fight && (
-        <h2
+      {fight && (won > 0 || options.length > 1) && (
+        <FightHeading
           ref={nextRef}
-          className="font-f1 scroll-mt-3 px-1 pt-2 text-lg font-bold"
-        >
-          The fight for {place}
-        </h2>
+          options={options}
+          done={done}
+          onChange={setChosen}
+        />
       )}
       {fight && (
         <>

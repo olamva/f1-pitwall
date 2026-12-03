@@ -108,6 +108,24 @@ export const settled = (
   return n;
 };
 
+export const fights = (
+  table: Standing[],
+  remaining: Upcoming[],
+  champ: Championship,
+): number[] => {
+  const tops = table.map((s) => ceiling(s, remaining, champ));
+  return table.flatMap((_, n) => {
+    const group = table.slice(n);
+    const split = table
+      .slice(0, n)
+      .every((a) => tops.slice(n).every((t) => ahead(a, t)));
+    const alive = group.filter(
+      (s) => !isEliminated(group, remaining, s.id, champ),
+    );
+    return split && alive.length > 1 ? [n] : [];
+  });
+};
+
 export type Earliest =
   | { state: "clinched" }
   | { state: "eliminated" }

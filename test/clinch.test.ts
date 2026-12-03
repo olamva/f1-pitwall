@@ -5,6 +5,7 @@ import {
   constructorNeeds,
   finishesAtLeast,
   finishesAtMost,
+  fights,
   othersAfterWin,
   outscoreBy,
   earliestClinch,
@@ -239,6 +240,24 @@ test("2026 constructors: level Red Bull keep P3 on a tie, because a McLaren win 
   const events = [race(24, "Abu Dhabi")];
   assert.equal(tieBreak(table, events, "red_bull", "mclaren"), "win");
   assert.equal(tieBreak(table, events, "mclaren", "red_bull"), "lose");
+});
+
+test("2026 constructors before Abu Dhabi: open fights are P3, P5 and P7", () => {
+  const table = [
+    ["mercedes", 709],
+    ["ferrari", 531],
+    ["red_bull", 456],
+    ["mclaren", 456],
+    ["rb", 116],
+    ["alpine", 87],
+    ["haas", 31],
+    ["audi", 29],
+    ["williams", 16],
+    ["aston_martin", 7],
+    ["cadillac", 0],
+  ].map(([id, points]) => s(id as string, points as number, 0));
+  const events = [race(24, "Abu Dhabi")];
+  assert.deepEqual(fights(table, events, "constructors"), [2, 4, 6]);
 });
 
 test("a tie between teams with equal countbacks depends on the finishes", () => {
