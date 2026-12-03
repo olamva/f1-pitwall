@@ -3,10 +3,13 @@ import * as token from "./token.ts";
 export const F1_ORIGIN =
   process.env.F1_ORIGIN ?? "https://livetiming.formula1.com";
 
-export const archive = (path: string) => {
+const MIRROR = "https://livetiming-mirror.fastf1.dev";
+
+export const archive = async (path: string) => {
   const bearer = token.valid();
-  return fetch(
+  const res = await fetch(
     `${F1_ORIGIN}/static/${path}`,
     bearer ? { headers: { authorization: `Bearer ${bearer}` } } : {},
   );
+  return res.status === 403 ? fetch(`${MIRROR}/static/${path}`) : res;
 };
