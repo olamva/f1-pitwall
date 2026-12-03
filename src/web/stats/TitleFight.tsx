@@ -1,9 +1,8 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import { Hint } from "../Hint.tsx";
 import {
   clinchMatrix,
   constructorNeeds,
-  earliestClinch,
   finishesAtLeast,
   finishesAtMost,
   isEliminated,
@@ -11,24 +10,20 @@ import {
   OUTSIDE,
   othersAfterWin,
   outscoreBy,
-  settled,
   tieBreak,
   type Cell,
   type Championship,
-  type Earliest,
   type Finish,
   type Standing,
   type Upcoming,
 } from "../../shared/clinch.ts";
 import { pointsFor } from "../../shared/points.ts";
 import type { Season } from "../../shared/season.ts";
-import { DriverHover } from "../DriverCard.tsx";
-import { InfoPopover } from "../InfoPopover.tsx";
-import { ink } from "../ink.ts";
 import { Pick } from "../Pick.tsx";
-import { TeamHover } from "../TeamCard.tsx";
 import { Champion } from "./Champion.tsx";
+import { Contenders } from "./Contenders.tsx";
 import { Faceoff } from "./Faceoff.tsx";
+import { FightHeading, usePair, usePosition } from "./FightHeading.tsx";
 import { Lineup } from "./Lineup.tsx";
 import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
@@ -41,17 +36,6 @@ interface TitleFightProps {
   events: Upcoming[];
   who: Map<string, Who>;
 }
-
-const HOVER = { drivers: DriverHover, constructors: TeamHover };
-
-const earliestText = (e: Earliest, events: Upcoming[], won: string): string =>
-  e.state === "clinched"
-    ? won
-    : e.state === "eliminated"
-      ? "Out of contention"
-      : e.state === "last-race-only"
-        ? "Only on a tiebreaker"
-        : `${events[e.index]!.name} (round ${events[e.index]!.round})`;
 
 interface MatrixProps {
   table: Standing[];
@@ -223,7 +207,7 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
-        {a} cannot secure {prize} at {events[0]!.name}.
+        {a} cannot secure {prize} at the {events[0]!.name}.
       </p>
     );
   return (
@@ -309,15 +293,6 @@ const Pickers = ({
     </div>
   );
 
-const EARLIEST_NOTE: Record<Championship, string> = {
-  drivers:
-    "The earliest decider assumes that the driver wins every event and that no rival scores.",
-  constructors:
-    "The earliest decider assumes that the team takes a 1–2 in every event and that no rival scores.",
-};
-
-const eventCount = (n: number) => `${n} ${n === 1 ? "event" : "events"}`;
-
 export const TitleFight = ({
   champ,
   season,
@@ -325,27 +300,20 @@ export const TitleFight = ({
   events,
   who,
 }: TitleFightProps) => {
-  const done = useMemo(
-    () => settled(full, events, champ),
-    [full, events, champ],
-  );
+  const { won, options, done, setChosen } = usePosition(full, events, champ);
   const table = full.slice(done);
   const place = done ? `P${done + 1}` : "";
   const prize = place || "the title";
   const alive = table
     .filter((s) => !isEliminated(table, events, s.id, champ))
     .map((s) => s.id);
-  const [focus, setFocus] = useState(alive[0] ?? "");
-  const [picked, setRival] = useState(alive[1] ?? "");
-  const rival =
-    picked !== focus ? picked : (alive.find((id) => id !== focus) ?? "");
+  const { focus, rival, setFocus, setRival } = usePair(alive);
   const gain = maxGain(events, champ);
-  const fight = events.length > 0 && table.length > 1;
-  const nextRef = useRef<HTMLHeadingElement>(null);
-  const Hover = HOVER[champ];
+  const fight = options.length > 0;
+  const nextRef = useRef<HTMLDivElement>(null);
   return (
     <div className="space-y-4">
-      {done > 0 && (
+      {won > 0 && (
         <Champion
           champ={champ}
           season={season}
@@ -361,29 +329,20 @@ export const TitleFight = ({
           }
         />
       )}
-      {!done && !events.length && (
+      {!won && !events.length && (
         <p className="text-zinc-400">The season is over.</p>
-      )}
-      {done > 0 && fight && (
-        <h2
-          ref={nextRef}
-          className="font-f1 scroll-mt-3 px-1 pt-2 text-lg font-bold"
-        >
-          The fight for {place}
-        </h2>
       )}
       {fight && (
         <>
+          <FightHeading
+            ref={nextRef}
+            options={options}
+            done={done}
+            onChange={setChosen}
+            gain={gain}
+            events={events.length}
+          />
           <section className="bg-surface rounded-xl p-3">
-            <h2 className="font-f1 mb-1 flex items-center gap-1 text-xs tracking-wider text-zinc-400 uppercase">
-              {place ? `Who can still finish ${place}` : "Who can still win"}
-              <InfoPopover label="How the earliest decider works">
-                {EARLIEST_NOTE[champ]}
-              </InfoPopover>
-            </h2>
-            <p className="mb-2 text-sm text-zinc-500">
-              {gain} points remain across {eventCount(events.length)}.
-            </p>
             <Lineup
               champ={champ}
               table={table}
@@ -391,38 +350,15 @@ export const TitleFight = ({
               who={who}
               gain={gain}
             />
-            <div className="tabular -mx-2 grid grid-cols-[auto_auto_auto_1fr] text-sm *:col-span-full *:grid *:grid-cols-subgrid *:items-center *:px-2 *:py-1">
-              <div className="text-xs font-bold text-zinc-500">
-                <span />
-                <span className="pl-3 text-right">Points</span>
-                <span className="pl-3 text-right">Max</span>
-                <span className="pl-4">Earliest {place || "title"}</span>
-              </div>
-              {table.slice(0, 10).map((s) => (
-                <Hover
-                  key={s.id}
-                  id={s.id}
-                  className={`cursor-default border-t border-zinc-800 hover:bg-zinc-800/60 ${alive.includes(s.id) ? "" : "text-zinc-600"}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="h-4 w-1 rounded-sm"
-                      style={{ background: ink(who.get(s.id)?.color) }}
-                    />
-                    {who.get(s.id)?.name ?? s.id}
-                  </span>
-                  <span className="pl-3 text-right">{s.points}</span>
-                  <span className="pl-3 text-right">{s.points + gain}</span>
-                  <span className="pl-4">
-                    {earliestText(
-                      earliestClinch(table, events, s.id, champ),
-                      events,
-                      place || (champ === "drivers" ? "Champion" : "Champions"),
-                    )}
-                  </span>
-                </Hover>
-              ))}
-            </div>
+            <Contenders
+              champ={champ}
+              table={table}
+              events={events}
+              alive={alive}
+              who={who}
+              done={done}
+              gain={gain}
+            />
           </section>
           {alive.length > 1 && (
             <section className="bg-surface space-y-3 rounded-xl p-3">
