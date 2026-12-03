@@ -19,7 +19,7 @@ const earliestText = (e: Earliest, events: Upcoming[], won: string): string =>
       ? "Out of contention"
       : e.state === "last-race-only"
         ? "Only on a tiebreaker"
-        : events[e.index]!.name;
+        : events[e.index]!.name.replace("Grand Prix", "GP");
 
 interface ContendersProps {
   champ: Championship;

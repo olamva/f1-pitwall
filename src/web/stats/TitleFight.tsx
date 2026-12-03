@@ -207,7 +207,7 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
-        {a} cannot secure {prize} at {events[0]!.name}.
+        {a} cannot secure {prize} at the {events[0]!.name}.
       </p>
     );
   return (

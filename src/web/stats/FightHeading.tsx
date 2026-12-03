@@ -72,7 +72,7 @@ export const FightHeading = ({
         />
       )}
     </div>
-    <p className="font-f1 flex items-baseline gap-2 uppercase">
+    <p className="font-f1 flex items-center gap-2 uppercase">
       <span className="tabular text-3xl leading-none font-black sm:text-4xl">
         {gain}
       </span>
