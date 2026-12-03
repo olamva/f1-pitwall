@@ -303,6 +303,31 @@ export function outscoreBy(
   return out;
 }
 
+export type Tie = "win" | "lose" | "depends";
+
+const PAIRS = Array.from({ length: 10 }, (_, i) => i + 1).flatMap((a) => [
+  [a],
+  ...Array.from({ length: 10 - a }, (_, j) => [a, a + 1 + j]),
+]);
+
+export function tieBreak(
+  table: Standing[],
+  events: Upcoming[],
+  id: string,
+  rivalId: string,
+): Tie {
+  const kind = events[0]!.kind;
+  const [me, them] = [find(table, id), find(table, rivalId)];
+  const seen = new Set<boolean>();
+  for (const p of [[], ...PAIRS])
+    for (const q of [[], ...PAIRS]) {
+      if (p.some((x) => q.includes(x))) continue;
+      const [a, b] = [addResult(me, kind, p), addResult(them, kind, q)];
+      if (a.points === b.points) seen.add(ahead(a, b));
+    }
+  return seen.size > 1 ? "depends" : seen.has(true) ? "win" : "lose";
+}
+
 export type Finish = { best: number; other: number | null };
 
 const below = (kind: EventKind, best: number): number[] =>

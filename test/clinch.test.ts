@@ -12,6 +12,7 @@ import {
   isEliminated,
   settled,
   simulate,
+  tieBreak,
   type Standing,
   type Upcoming,
 } from "../src/shared/clinch.ts";
@@ -228,6 +229,21 @@ test("2026 constructors: Ferrari secure P2 in Las Vegas if they trail Red Bull b
     { id: "red_bull", by: -8 },
     { id: "mclaren", by: -25 },
   ]);
+});
+
+test("2026 constructors: level Red Bull keep P3 on a tie, because a McLaren win still loses on P2 finishes", () => {
+  const table: Standing[] = [
+    { id: "red_bull", points: 456, countback: [4, 5, 7] },
+    { id: "mclaren", points: 456, countback: [3, 3, 5] },
+  ];
+  const events = [race(24, "Abu Dhabi")];
+  assert.equal(tieBreak(table, events, "red_bull", "mclaren"), "win");
+  assert.equal(tieBreak(table, events, "mclaren", "red_bull"), "lose");
+});
+
+test("a tie between teams with equal countbacks depends on the finishes", () => {
+  const table = [s("a", 100, 2), s("b", 100, 2)];
+  assert.equal(tieBreak(table, [race(24, "R24")], "a", "b"), "depends");
 });
 
 test("a rival points cap lists the best finish pairs that stay within it", () => {

@@ -12,6 +12,7 @@ import {
   othersAfterWin,
   outscoreBy,
   settled,
+  tieBreak,
   type Cell,
   type Championship,
   type Earliest,
@@ -29,7 +30,7 @@ import { TeamHover } from "../TeamCard.tsx";
 import { Champion } from "./Champion.tsx";
 import { Faceoff } from "./Faceoff.tsx";
 import { Lineup } from "./Lineup.tsx";
-import { Margin } from "./Margin.tsx";
+import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
 import type { Who } from "./derive.ts";
 
@@ -191,6 +192,34 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
     [table, events, focus, rival],
   );
   const [a, b] = [who.get(focus)?.name ?? focus, who.get(rival)?.name ?? rival];
+  const [mine, theirs] = [focus, rival].map((id) =>
+    table.find((s) => s.id === id)!,
+  ) as [Standing, Standing];
+  if (
+    events.length === 1 &&
+    mine.points === theirs.points &&
+    table.every(
+      (s) =>
+        s === mine ||
+        s === theirs ||
+        s.points + maxGain(events, "constructors") < mine.points,
+    )
+  )
+    return (
+      <Level
+        ties={[
+          [focus, rival],
+          [rival, focus],
+        ].map(([id, r]) => ({
+          id: id!,
+          rival: r!,
+          tie: tieBreak(table, events, id!, r!),
+        }))}
+        who={who}
+        prize={prize}
+        event={events[0]!.name}
+      />
+    );
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
