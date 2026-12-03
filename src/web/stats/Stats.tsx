@@ -1,18 +1,23 @@
 import { ChartLine, Gauge, Swords, Trophy, Users } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Championship } from "../../shared/clinch.ts";
 import type { Season } from "../../shared/season.ts";
-import { pathPart, pathSegment, setPathPart } from "../path.ts";
+import { useJson } from "../api.ts";
+import { SeasonData } from "../DriverCard.tsx";
+import { Loading } from "../Loading.tsx";
+import { pathPart, pathSegment } from "../path.ts";
 import { Standings } from "../Standings.tsx";
 import { Swipe } from "../Swipe.tsx";
 import { Tabs } from "../Tabs.tsx";
 import { TeamSeason } from "../TeamCard.tsx";
+import { YEARS, YearSelect } from "../YearSelect.tsx";
 import {
   driverTables,
   drivers,
   duels,
   gains,
   latest,
+  official,
   remaining,
   teamTables,
   teams,
@@ -33,6 +38,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number];
 const CHAMPS = ["drivers", "constructors"] as const;
+const PACE_FROM = 2018;
 
 const ICONS = {
   Standings: Trophy,
@@ -43,14 +49,21 @@ const ICONS = {
 };
 
 const slug = (v: View) => v.toLowerCase().replace(" ", "-");
+const fit = (v: View, year: string): View =>
+  v === "Race pace" && Number(year) < PACE_FROM ? "Standings" : v;
 
 interface StatsProps {
   season: Season;
 }
 
 export const Stats = ({ season }: StatsProps) => {
-  const [view, setView] = useState<View>(
-    () => VIEWS.find((v) => slug(v) === pathPart("stats")) ?? "Standings",
+  const current = String(season.year);
+  const [year, setYear] = useState(() => {
+    const path = pathSegment("stats", 3);
+    return path && YEARS.includes(path) ? path : current;
+  });
+  const [view, setView] = useState<View>(() =>
+    fit(VIEWS.find((v) => slug(v) === pathPart("stats")) ?? "Standings", year),
   );
   const [profile, setProfile] = useState(() => {
     const kind = pathPart("stats");
@@ -62,31 +75,62 @@ export const Stats = ({ season }: StatsProps) => {
   const [table] = useState<Championship>(
     profile?.kind === "constructors" ? "constructors" : "drivers",
   );
-  const show = (v: View) => {
-    setPathPart("stats", slug(v));
-    setView(v);
+  const go = (v: View, y: string) => {
+    const next = fit(v, y);
+    history.replaceState(
+      null,
+      "",
+      `/stats/${slug(next)}${y === current ? "" : `/${y}`}`,
+    );
+    setView(next);
+    setYear(y);
     setProfile(null);
   };
+  const show = (v: View) => go(v, year);
   const [champ, setChamp] = useState<Championship>("drivers");
   const viewBlob = useRef<(offset: number, held: boolean) => void>(null);
   const champBlob = useRef<(offset: number, held: boolean) => void>(null);
+  const now = year === current;
+  const past = useJson<Season>(now ? null : `/api/season/${year}`);
+  const shown = now
+    ? season
+    : past.data?.year === Number(year)
+      ? past.data
+      : null;
+  const views =
+    Number(year) < PACE_FROM ? VIEWS.filter((v) => v !== "Race pace") : VIEWS;
   const d = useMemo(() => {
-    const dt = driverTables(season);
-    const tt = teamTables(season);
+    if (!shown) return null;
+    const dt = driverTables(shown);
+    const tt = teamTables(shown);
     return {
-      who: drivers(season),
-      teamWho: teams(season),
+      s: shown,
+      who: drivers(shown),
+      teamWho: teams(shown),
       dt,
-      tt,
-      events: remaining(season),
-      duels: duels(season),
-      gains: gains(season),
+      tables: {
+        drivers: now ? latest(dt) : official(latest(dt), shown.driverStandings),
+        constructors: now
+          ? latest(tt)
+          : official(latest(tt), shown.constructorStandings),
+      },
+      champs: shown.constructorStandings.length ? CHAMPS : CHAMPS.slice(0, 1),
+      events: remaining(shown),
+      duels: duels(shown),
+      gains: gains(shown),
     };
-  }, [season]);
+  }, [shown, now]);
+  const select = <YearSelect value={year} onChange={(y) => go(view, y)} />;
+  const row = (tabs?: ReactNode) => (
+    <div className="flex items-center gap-3">
+      {tabs && <div className="grow">{tabs}</div>}
+      {select}
+    </div>
+  );
   return (
     <div className="space-y-4">
       <Tabs
-        items={VIEWS}
+        items={views}
         value={view}
         onChange={show}
         icons={ICONS}
@@ -94,16 +138,16 @@ export const Stats = ({ season }: StatsProps) => {
         stretch
         drive={viewBlob}
       />
-      <TeamSeason value={season}>
-        <Swipe
-          items={VIEWS}
-          value={view}
-          onChange={show}
-          drive={viewBlob}
-          render={(v) => (
-            <>
-              {v === "Standings" &&
-                (profile?.kind === "drivers" ? (
+      <SeasonData value={shown}>
+        <TeamSeason value={shown}>
+          <Swipe
+            items={views}
+            value={view}
+            onChange={show}
+            drive={viewBlob}
+            render={(v) =>
+              v === "Standings" ? (
+                profile?.kind === "drivers" ? (
                   <DriverProfile
                     key={profile.id}
                     id={profile.id}
@@ -118,54 +162,80 @@ export const Stats = ({ season }: StatsProps) => {
                     onBack={() => show("Standings")}
                   />
                 ) : (
-                  <Standings season={season} champ={table} />
-                ))}
-              {v === "Title fight" && (
+                  <Standings
+                    season={season}
+                    year={year}
+                    select={select}
+                    champ={table}
+                  />
+                )
+              ) : !d ? (
                 <div className="space-y-4">
-                  <Tabs
-                    items={CHAMPS}
-                    value={champ}
-                    onChange={setChamp}
-                    small
-                    stretch
-                    drive={champBlob}
-                  />
-                  <Swipe
-                    items={CHAMPS}
-                    value={champ}
-                    onChange={setChamp}
-                    drive={champBlob}
-                    render={(c) => (
-                      <TitleFight
-                        champ={c}
-                        season={season}
-                        table={latest(c === "drivers" ? d.dt : d.tt)}
-                        events={d.events}
-                        who={c === "drivers" ? d.who : d.teamWho}
-                      />
-                    )}
-                  />
+                  {row()}
+                  <Loading error={past.error} />
                 </div>
-              )}
-              {v === "H2H" && (
-                <Teammates
-                  duels={d.duels}
-                  who={d.who}
-                  hasSprints={
-                    season.sprints.length > 0 ||
-                    season.sprintQualifying.length > 0
-                  }
-                  hasSprintQualifying={season.sprintQualifying.length > 0}
-                />
-              )}
-              {v === "Season" && (
-                <SeasonCharts tables={d.dt} who={d.who} gains={d.gains} />
-              )}
-              {v === "Race pace" && <RacePace season={season} who={d.who} />}
-            </>
-          )}
-        />
-      </TeamSeason>
+              ) : (
+                <Fragment key={d.s.year}>
+                  {v === "Title fight" && (
+                    <div className="space-y-4">
+                      {row(
+                        d.champs.length > 1 && (
+                          <Tabs
+                            items={CHAMPS}
+                            value={champ}
+                            onChange={setChamp}
+                            small
+                            stretch
+                            drive={champBlob}
+                          />
+                        ),
+                      )}
+                      <Swipe
+                        items={d.champs}
+                        value={d.champs.includes(champ) ? champ : "drivers"}
+                        onChange={setChamp}
+                        drive={champBlob}
+                        render={(c) => (
+                          <TitleFight
+                            champ={c}
+                            season={d.s}
+                            table={d.tables[c]}
+                            events={d.events}
+                            who={c === "drivers" ? d.who : d.teamWho}
+                          />
+                        )}
+                      />
+                    </div>
+                  )}
+                  {v === "H2H" && (
+                    <div className="space-y-4">
+                      {row()}
+                      <Teammates
+                        duels={d.duels}
+                        who={d.who}
+                        hasSprints={
+                          d.s.sprints.length > 0 ||
+                          d.s.sprintQualifying.length > 0
+                        }
+                        hasSprintQualifying={d.s.sprintQualifying.length > 0}
+                      />
+                    </div>
+                  )}
+                  {v === "Season" && (
+                    <div className="space-y-4">
+                      {row()}
+                      <SeasonCharts tables={d.dt} who={d.who} gains={d.gains} />
+                    </div>
+                  )}
+                  {v === "Race pace" && (
+                    <RacePace season={d.s} who={d.who} select={select} />
+                  )}
+                </Fragment>
+              )
+            }
+          />
+        </TeamSeason>
+      </SeasonData>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { Trophy } from "lucide-react";
-import { useContext, useRef, useState } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import type { Championship } from "../shared/clinch.ts";
 import type {
   DriverInfo,
@@ -14,7 +14,7 @@ import { useConfetti } from "./confetti.ts";
 import { DriverHover, SeasonData } from "./DriverCard.tsx";
 import { Faces, FALLBACK, Headshot } from "./Headshot.tsx";
 import { Loading } from "./Loading.tsx";
-import { openConstructor, openDriver, pathPart, pathSegment } from "./path.ts";
+import { openConstructor, openDriver } from "./path.ts";
 import { GOLD } from "./stats/Champion.tsx";
 import { archiveSeason, clinched } from "./stats/derive.ts";
 import { TeamNumber } from "./stats/TeamNumber.tsx";
@@ -22,7 +22,6 @@ import { Swipe } from "./Swipe.tsx";
 import { Tabs } from "./Tabs.tsx";
 import { TeamHover, TeamSeason } from "./TeamCard.tsx";
 import { logoSrc, TeamLogo } from "./TeamLogo.tsx";
-import { YEARS, YearSelect } from "./YearSelect.tsx";
 
 const CHAMPS = ["drivers", "constructors"] as const;
 
@@ -218,24 +217,17 @@ const Cards = ({
 
 interface StandingsProps {
   season: Season;
+  year: string;
+  select: ReactNode;
   champ?: Championship;
 }
 
-export const Standings = ({ season, champ: initial }: StandingsProps) => {
-  const [year, setYear] = useState(() => {
-    const path = pathSegment("stats", 3);
-    return pathPart("stats") === "standings" && YEARS.includes(path ?? "")
-      ? path!
-      : String(season.year);
-  });
-  const pick = (next: string) => {
-    setYear(next);
-    history.replaceState(
-      null,
-      "",
-      `/stats/standings${next === String(season.year) ? "" : `/${next}`}`,
-    );
-  };
+export const Standings = ({
+  season,
+  year,
+  select,
+  champ: initial,
+}: StandingsProps) => {
   const [champ, setChamp] = useState<Championship>(initial ?? "drivers");
   const blob = useRef<(offset: number, held: boolean) => void>(null);
   const { data, error } = useJson<SeasonStandings>(`/api/standings/${year}`);
@@ -272,7 +264,7 @@ export const Standings = ({ season, champ: initial }: StandingsProps) => {
           />
         </div>
       )}
-      <YearSelect value={year} onChange={pick} />
+      {select}
     </div>
   );
   if (!ready || !shown)

@@ -106,6 +106,17 @@ export const teamTables = (s: Season) =>
 export const latest = (t: Map<number, Standing[]>): Standing[] =>
   [...t.values()].at(-1) ?? [];
 
+export const official = (
+  table: Standing[],
+  rows: { id: string; points: number }[],
+): Standing[] =>
+  rows.map(({ id, points }) => ({
+    countback: [],
+    ...table.find((s) => s.id === id),
+    id,
+    points,
+  }));
+
 type Archived = RaceArchive["races"][number]["results"][number];
 
 const classify = (r: Archived): Classified => ({

@@ -102,8 +102,9 @@ const YEARLY = {
   results: raceArchive,
   standings,
   tracks: circuitTracks,
+  season,
 };
-app.get("/api/:kind{(?:results|standings|tracks)}/:year", async (c) => {
+app.get("/api/:kind{(?:results|standings|tracks|season)}/:year", async (c) => {
   const year = Number(c.req.param("year"));
   if (
     !Number.isInteger(year) ||
