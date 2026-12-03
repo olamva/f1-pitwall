@@ -84,6 +84,13 @@ const Matrix = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
     open: "Still open",
     out: `${a} is out`,
   };
+  if (!states.has("clinched") && !states.has("rival-out"))
+    return (
+      <p className="text-sm text-zinc-400">
+        {who.get(focus)?.name ?? focus} cannot secure {prize} at the{" "}
+        {events[0]!.name}.
+      </p>
+    );
   return (
     <div className="space-y-3">
       <div className="grid max-w-lg grid-cols-[auto_auto_repeat(11,minmax(0,1fr))] gap-0.5 text-[11px] tracking-tight">
