@@ -88,13 +88,14 @@ const Figures = ({ side, gone, right, seam, cars }: PanelProps) => {
         ]
       : [],
   );
+  const roomy = (right ? 100 - seam : seam) >= 40;
   const figure = (id: string, back: boolean, extra: string) => (
     <Figure
       key={id}
       id={id}
       pose={right ? "right" : "left"}
       transform={BODY}
-      className={`absolute h-[160%] max-w-none drop-shadow-[0_8px_24px_rgb(0_0_0/0.5)] ${back ? "top-[9%] brightness-75" : "top-[5%]"} ${right ? (back ? "right-[24%]" : "right-[3%]") : back ? "left-[24%]" : "left-[3%]"} ${extra}`}
+      className={`absolute h-[160%] max-w-none drop-shadow-[0_8px_24px_rgb(0_0_0/0.5)] transition-[top,left,right,filter] duration-500 ${back && !roomy ? "top-[9%] brightness-75" : "top-[5%]"} ${right ? (back ? "right-[24%]" : roomy ? "right-[-2%]" : "right-[3%]") : back ? "left-[24%]" : roomy ? "left-[-2%]" : "left-[3%]"} ${extra}`}
     />
   );
   return (

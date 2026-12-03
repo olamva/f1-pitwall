@@ -42,7 +42,7 @@ export const addResult = (
 
 type Edge = { position: number; mine: number; theirs: number };
 
-const edge = (a: number[], b: number[]): Edge => {
+export const edge = (a: number[], b: number[]): Edge => {
   const i = Array.from({ length: Math.max(a.length, b.length) }).findIndex(
     (_, i) => (a[i] ?? 0) !== (b[i] ?? 0),
   );

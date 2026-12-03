@@ -4,6 +4,7 @@ import {
   clinchMatrix,
   constructorNeeds,
   earliestClinch,
+  edge,
   finishesAtLeast,
   finishesAtMost,
   isEliminated,
@@ -176,6 +177,28 @@ const Places = ({ list, empty }: { list: Finish[]; empty: string }) => (
   </span>
 );
 
+interface LevelProps {
+  a: string;
+  b: string;
+  mine: Standing;
+  theirs: Standing;
+  prize: string;
+  event: string;
+}
+
+const Level = ({ a, b, mine, theirs, prize, event }: LevelProps) => {
+  const e = edge(mine.countback, theirs.countback);
+  const [lead, x, y] =
+    e.mine > e.theirs ? [a, e.mine, e.theirs] : [b, e.theirs, e.mine];
+  return (
+    <p className="max-w-lg text-sm text-zinc-400">
+      {`${a} and ${b} are level on ${pts(mine.points)}. The team that scores more at the ${event} takes ${prize}. On equal points, the countback decides, and it includes this race.`}
+      {e.mine !== e.theirs &&
+        ` Before the race, ${lead} lead with more ${e.position === 1 ? "wins" : `P${e.position} finishes`}: ${x} to ${y}.`}
+    </p>
+  );
+};
+
 const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
   const all = useMemo(
     () => constructorNeeds(table, events, focus, rival),
@@ -189,6 +212,29 @@ const Needs = ({ table, events, focus, rival, who, prize }: MatrixProps) => {
     [table, events, focus, rival],
   );
   const [a, b] = [who.get(focus)?.name ?? focus, who.get(rival)?.name ?? rival];
+  const [mine, theirs] = [focus, rival].map((id) =>
+    table.find((s) => s.id === id)!,
+  ) as [Standing, Standing];
+  if (
+    events.length === 1 &&
+    mine.points === theirs.points &&
+    table.every(
+      (s) =>
+        s === mine ||
+        s === theirs ||
+        s.points + maxGain(events, "constructors") < mine.points,
+    )
+  )
+    return (
+      <Level
+        a={a}
+        b={b}
+        mine={mine}
+        theirs={theirs}
+        prize={prize}
+        event={events[0]!.name}
+      />
+    );
   if (!needs.length)
     return (
       <p className="text-sm text-zinc-400">
