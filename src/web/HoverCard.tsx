@@ -31,26 +31,34 @@ export const HoverCard = ({
   const [width, setWidth] = useState(WIDTH);
   useLayoutEffect(() => {
     if (!box) return;
-    pop.current!.showPopover();
-    setWidth(pop.current!.offsetWidth);
-    const height = pop.current!.offsetHeight;
-    setEdge(
-      box.top >= height
-        ? { bottom: innerHeight - box.top }
-        : innerHeight - box.bottom >= height
-          ? { top: box.bottom }
-          : {
-              top: Math.max(
-                MARGIN - GAP,
-                Math.min(
-                  box.top > innerHeight - box.bottom
-                    ? box.top - height
-                    : box.bottom,
-                  innerHeight - height - MARGIN + GAP,
+    const el = pop.current!;
+    el.showPopover();
+    const place = () => {
+      const height = el.offsetHeight;
+      if (!height) return;
+      setWidth(el.offsetWidth);
+      setEdge(
+        box.top >= height
+          ? { bottom: innerHeight - box.top }
+          : innerHeight - box.bottom >= height
+            ? { top: box.bottom }
+            : {
+                top: Math.max(
+                  MARGIN - GAP,
+                  Math.min(
+                    box.top > innerHeight - box.bottom
+                      ? box.top - height
+                      : box.bottom,
+                    innerHeight - height - MARGIN + GAP,
+                  ),
                 ),
-              ),
-            },
-    );
+              },
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [box]);
   const close = () => {
     clearTimeout(timer.current);
