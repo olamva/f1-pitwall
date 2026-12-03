@@ -5,7 +5,7 @@ import type { Season } from "../../shared/season.ts";
 import { useJson } from "../api.ts";
 import { SeasonData } from "../DriverCard.tsx";
 import { Loading } from "../Loading.tsx";
-import { pathPart, pathSegment } from "../path.ts";
+import { pathPart, pathSegment, setSearchParam } from "../path.ts";
 import { Standings } from "../Standings.tsx";
 import { Swipe } from "../Swipe.tsx";
 import { Tabs } from "../Tabs.tsx";
@@ -75,19 +75,27 @@ export const Stats = ({ season }: StatsProps) => {
   const [table] = useState<Championship>(
     profile?.kind === "constructors" ? "constructors" : "drivers",
   );
+  const [champ, setChamp] = useState<Championship>(() =>
+    new URLSearchParams(location.search).get("champ") === "constructors"
+      ? "constructors"
+      : "drivers",
+  );
+  const pickChamp = (c: Championship) => {
+    setSearchParam("champ", c === "drivers" ? null : c);
+    setChamp(c);
+  };
   const go = (v: View, y: string) => {
     const next = fit(v, y);
     history.replaceState(
       null,
       "",
-      `/stats/${slug(next)}${y === current ? "" : `/${y}`}`,
+      `/stats/${slug(next)}${y === current ? "" : `/${y}`}${next === "Title fight" && champ !== "drivers" ? `?champ=${champ}` : ""}`,
     );
     setView(next);
     setYear(y);
     setProfile(null);
   };
   const show = (v: View) => go(v, year);
-  const [champ, setChamp] = useState<Championship>("drivers");
   const viewBlob = useRef<(offset: number, held: boolean) => void>(null);
   const champBlob = useRef<(offset: number, held: boolean) => void>(null);
   const now = year === current;
@@ -183,7 +191,7 @@ export const Stats = ({ season }: StatsProps) => {
                           <Tabs
                             items={CHAMPS}
                             value={champ}
-                            onChange={setChamp}
+                            onChange={pickChamp}
                             small
                             stretch
                             drive={champBlob}
@@ -193,7 +201,7 @@ export const Stats = ({ season }: StatsProps) => {
                       <Swipe
                         items={d.champs}
                         value={d.champs.includes(champ) ? champ : "drivers"}
-                        onChange={setChamp}
+                        onChange={pickChamp}
                         drive={champBlob}
                         render={(c) => (
                           <TitleFight
