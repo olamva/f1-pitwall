@@ -1,0 +1,14 @@
+{
+  "id": "eb789eb5",
+  "ts": "2026-12-03T11:22:59+00:00",
+  "text": "screenshots skill says checkVisibility() finds the visible copy, but it returns true for hidden swipe copies of other App tabs, so --eval changed the Calendar YearSelect; filter on !closest('[inert]') instead",
+  "tags": [
+    "docs",
+    "screenshots"
+  ],
+  "who": "agent",
+  "model": "opus-5.5",
+  "session": "c7995211",
+  "where": ".claude/skills/screenshots/SKILL.md",
+  "branch": "t3code/issue-317"
+}

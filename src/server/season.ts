@@ -121,14 +121,16 @@ const schedule = (r: any): Round => ({
 export const seasonYear = async (): Promise<number> =>
   Number((await get("current.json?limit=100")).RaceTable.season);
 
-export async function season(): Promise<Season> {
+export async function season(
+  year: number | "current" = "current",
+): Promise<Season> {
   const [calendar, results, sprints, qualifying, ds, cs] = await Promise.all([
-    get("current.json?limit=100"),
-    all("current/results.json", races),
-    all("current/sprint.json", races),
-    all("current/qualifying.json", races),
-    get("current/driverstandings.json"),
-    get("current/constructorstandings.json"),
+    get(`${year}.json?limit=100`),
+    all(`${year}/results.json`, races),
+    all(`${year}/sprint.json`, races),
+    all(`${year}/qualifying.json`, races),
+    get(`${year}/driverstandings.json?limit=100`),
+    get(`${year}/constructorstandings.json`),
   ]);
   const driverRows = ds.StandingsTable.StandingsLists[0]?.DriverStandings ?? [];
   const teamRows =

@@ -46,7 +46,7 @@ const files: Record<string, unknown> = {
   ]),
   [`${BASE}/sprint.json?limit=100&offset=0`]: page([]),
   [`${BASE}/qualifying.json?limit=100&offset=0`]: page([]),
-  [`${BASE}/driverstandings.json`]: {
+  [`${BASE}/driverstandings.json?limit=100`]: {
     MRData: { StandingsTable: { StandingsLists: [] } },
   },
   [`${BASE}/constructorstandings.json`]: {

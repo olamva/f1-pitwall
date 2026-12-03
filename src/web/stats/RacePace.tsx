@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { Pace, Season } from "../../shared/season.ts";
 import { teamColor } from "../../shared/teams.ts";
 import { useJson } from "../api.ts";
@@ -16,6 +22,7 @@ import { kindLabel, PaceSeek, type PaceEvent } from "./PaceSeek.tsx";
 interface RacePaceProps {
   season: Season;
   who: Map<string, Who>;
+  select: ReactNode;
 }
 
 const SLOW = 1.07;
@@ -32,7 +39,7 @@ const NOTES: Record<View, string> = {
     "Each car sits at the median lap of both drivers. The fastest team is on the right.",
 };
 
-export const RacePace = ({ season, who }: RacePaceProps) => {
+export const RacePace = ({ season, who, select }: RacePaceProps) => {
   const events: PaceEvent[] = [
     ...season.races.map((r) => ({ round: r.round, kind: "race" as const })),
     ...season.sprints.map((r) => ({ round: r.round, kind: "sprint" as const })),
@@ -85,14 +92,19 @@ export const RacePace = ({ season, who }: RacePaceProps) => {
   }));
   return (
     <div className="space-y-4">
-      <Tabs
-        items={VIEWS}
-        value={view}
-        onChange={setView}
-        small
-        stretch
-        drive={blob}
-      />
+      <div className="flex items-center gap-3">
+        <div className="grow">
+          <Tabs
+            items={VIEWS}
+            value={view}
+            onChange={setView}
+            small
+            stretch
+            drive={blob}
+          />
+        </div>
+        {select}
+      </div>
       <Swipe
         items={VIEWS}
         value={view}
