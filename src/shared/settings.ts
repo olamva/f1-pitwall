@@ -20,10 +20,11 @@ const layout = (v: any) =>
         c.tiles,
         30,
         (t) =>
-          Object.keys(t).length === (t.span === undefined ? 2 : 3) &&
+          Object.keys(t).every((k) => ["id", "h", "span", "pin"].includes(k)) &&
           /^[a-z]{1,20}$/.test(t.id) &&
           (t.h === null || int(t.h, 4, 500)) &&
-          (t.span === undefined || int(t.span, 2, 6)),
+          (t.span === undefined || int(t.span, 2, 6)) &&
+          (t.pin === undefined || typeof t.pin === "boolean"),
       ),
   );
 

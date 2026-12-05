@@ -19,6 +19,7 @@ import { useSize } from "./useSize.ts";
 import { floor, pin, settle, useSlide } from "./useSlide.ts";
 import {
   add,
+  anchor,
   aim,
   autoscroll,
   drop,
@@ -123,17 +124,17 @@ export const Dashboard = ({
             : 0;
     return editing ? Math.max(EDIT_MIN, r) : r;
   };
-  const { spots, ends } = place(columns, rows);
+  const { spots, ends } = place(columns, rows, height);
+  const pixels = (id: string) =>
+    fixed.get(id) == null ? (px[id] ?? 0) : fixed.get(id)! * ROW;
   const {
-    over,
+    lift,
     sticky,
     stretch,
     push,
     ends: fit,
     spots: placed,
-  } = stick(columns, spots, ends, avail, height, (id) =>
-    fixed.get(id) == null ? (px[id] ?? 0) : fixed.get(id)! * ROW,
-  );
+  } = stick(columns, spots, ends, avail, height, pixels);
   frozen.current = stretch;
   const natural = (id: string) => {
     const shown = contents.current.get(id)!;
@@ -358,7 +359,7 @@ export const Dashboard = ({
   ) => {
     const box = grid.current!.getBoundingClientRect();
     const next = (m: PointerEvent) =>
-      extend(saved, box.width, id, edge, m.clientX - box.left);
+      extend(saved, spots, box.width, id, edge, m.clientX - box.left);
     track(e, saved, next, setDraft, setSaved);
   };
 
@@ -461,7 +462,7 @@ export const Dashboard = ({
                 index={n}
                 col={col}
                 spot={spot}
-                lift={spot && sticky.has(spot.col) ? over[spot.col]! : null}
+                lift={lift.get(id) ?? null}
                 tall={stretch.get(id) ?? null}
                 push={push.get(id)}
                 fixed={fixed.get(id) != null}
@@ -488,6 +489,7 @@ export const Dashboard = ({
                 }
                 edges={editing && !active && spot ? edges(saved, id) : []}
                 onEdge={(edge, e) => spread(id, edge, e)}
+                onPin={() => setSaved(anchor(saved, placed, id, !spot?.pinned))}
               />,
             ];
           })}

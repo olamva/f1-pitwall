@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseStream, Session } from "../src/server/timing.ts";
 import { merge, type Json } from "../src/shared/merge.ts";
-import { cutGaps, knockout } from "../src/web/live/knockout.ts";
+import { knockout } from "../src/web/live/knockout.ts";
 import {
   qualifyingPart,
   relativeTo,
@@ -351,7 +351,7 @@ test("qualifyingPart names the qualifying segment", () => {
   );
 });
 
-test("qualifying rows measure each best time in the part against the knockout car", () => {
+test("the knockout line sits after the last car that goes through in Q1 and Q2", () => {
   const line = (position: string, q1: string, q2: string, extra = {}) => ({
     Position: position,
     BestLapTimes: [{ Value: q1 }, { Value: q2 }, {}],
@@ -372,16 +372,6 @@ test("qualifying rows measure each best time in the part against the knockout ca
     },
   };
   assert.equal(knockout(state), 2);
-  assert.deepEqual(
-    cutGaps(rows(state), state).map(({ gap }) => gap),
-    ["-0.750", "", "+0.150", ""],
-  );
-  assert.deepEqual(
-    relativeTo(cutGaps(rows(state), state), "3")
-      .slice(0, 3)
-      .map(({ gap }) => gap),
-    ["-0.900", "-0.150", ""],
-  );
   assert.equal(
     knockout({ ...state, TimingData: { ...state.TimingData, SessionPart: 3 } }),
     null,

@@ -846,16 +846,16 @@ select.glass-control {
 
 @keyframes jiggle {
   from {
-    rotate: -0.02rad;
+    rotate: -0.008rad;
   }
   to {
-    rotate: 0.02rad;
+    rotate: 0.008rad;
   }
 }
 
 @keyframes jiggle-bounce {
   from {
-    translate: 0 2px;
+    translate: 0 1px;
   }
   to {
     translate: 0 0;
@@ -1336,6 +1336,15 @@ html:has(dialog[open]) {
   background: color-mix(in srgb, var(--color-zinc-950) 15%, transparent);
   backdrop-filter: blur(16px) saturate(1.5);
   mask-image: linear-gradient(black calc(100% - 2rem), transparent);
+}
+
+.board[data-fullscreen] .pinned-top::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--tile-top);
+  background: var(--color-zinc-950);
 }
 
 :root[data-champion] body {
