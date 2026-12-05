@@ -39,7 +39,7 @@ const layer = (spot: Spot | undefined, editing: boolean) => {
   if (!spot.pinned) return "relative";
   return editing
     ? "pointer-events-none relative z-[19] *:pointer-events-auto"
-    : "relative z-[19] bg-zinc-950";
+    : `relative z-[19] bg-zinc-950 ${spot.top ? "" : "pinned-top"}`;
 };
 
 interface TileProps {

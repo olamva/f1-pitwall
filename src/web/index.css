@@ -1324,6 +1324,15 @@ html:has(dialog[open]) {
   mask-image: linear-gradient(black calc(100% - 2rem), transparent);
 }
 
+.board[data-fullscreen] .pinned-top::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--tile-top);
+  background: var(--color-zinc-950);
+}
+
 :root[data-champion] body {
   background: linear-gradient(
     transparent var(--champion-end, 100svh),
