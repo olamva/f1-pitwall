@@ -306,7 +306,9 @@ export const Swipe = <T extends string>({
           !event.isPrimary ||
           edged(event) ||
           blocked(event.target) ||
-          root.current!.querySelector(":scope > :not([inert]) [data-focus]")
+          root.current!.querySelector(
+            ":scope > :not([inert]) [data-fullscreen]",
+          )
         )
           return;
         drag.current = {
