@@ -10,9 +10,13 @@ interface SessionBestProps {
 }
 
 export const SessionBest = ({ bests, wide }: SessionBestProps) => (
-  <>
+  <div
+    className={
+      wide ? "flex items-center gap-x-4 whitespace-nowrap" : "contents"
+    }
+  >
     <span className="font-f1 tracking-wider text-zinc-500 uppercase max-sm:hidden">
-      Session best
+      Best
     </span>
     <div
       className={
@@ -38,24 +42,17 @@ export const SessionBest = ({ bests, wide }: SessionBestProps) => (
         </span>
       ))}
     </div>
-  </>
+  </div>
 );
 
 interface TowerHeadProps {
   race: boolean;
-  cut: number | null;
   fit: Fit;
   tyres: boolean;
   children?: React.ReactNode;
 }
 
-export const TowerHead = ({
-  race,
-  cut,
-  fit,
-  tyres,
-  children,
-}: TowerHeadProps) => {
+export const TowerHead = ({ race, fit, tyres, children }: TowerHeadProps) => {
   const pad = fit.wide ? "px-2" : "px-1";
   const hide = tyres ? "invisible" : "";
   const cover = race ? hide : "";
@@ -72,11 +69,7 @@ export const TowerHead = ({
             <Hint label="Places gained or lost since the start">+/−</Hint>
           </th>
         )}
-        <th className={`${pad} py-2 text-right`}>
-          <Hint label={cut ? `Gap to the time of P${cut}` : ""}>
-            {race ? "Gap" : cut ? "Cut" : "Diff"}
-          </Hint>
-        </th>
+        <th className={`${pad} py-2 text-right`}>Gap</th>
         {fit.int && (
           <th data-tyres className={`${pad} py-2 text-right ${hide}`}>
             Int
