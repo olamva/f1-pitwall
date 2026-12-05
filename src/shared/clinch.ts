@@ -54,7 +54,7 @@ export function beatsOnCountback(a: number[], b: number[]): boolean {
   return mine > theirs;
 }
 
-const ahead = (a: Standing, b: Standing): boolean =>
+export const ahead = (a: Standing, b: Standing): boolean =>
   a.points > b.points ||
   (a.points === b.points && beatsOnCountback(a.countback, b.countback));
 
@@ -63,7 +63,11 @@ const memo = new WeakMap<
   Map<string, WeakMap<Standing, Standing>>
 >();
 
-const ceiling = (s: Standing, events: Upcoming[], champ: Championship) => {
+export const ceiling = (
+  s: Standing,
+  events: Upcoming[],
+  champ: Championship,
+) => {
   const byChamp = memo.get(events) ?? new Map();
   memo.set(events, byChamp);
   const cache: WeakMap<Standing, Standing> =
@@ -76,7 +80,7 @@ const ceiling = (s: Standing, events: Upcoming[], champ: Championship) => {
   return top;
 };
 
-const find = (table: Standing[], id: string): Standing => {
+export const find = (table: Standing[], id: string): Standing => {
   const s = table.find((x) => x.id === id);
   if (!s) throw new Error(`no standing for ${id}`);
   return s;
@@ -110,66 +114,6 @@ export const isEliminated = (
 ): boolean => {
   const best = ceiling(find(table, id), remaining, champ);
   return table.filter((r) => r.id !== id && ahead(r, best)).length > slack;
-};
-
-export const settled = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-): number => {
-  let n = 0;
-  while (
-    n < table.length - 1 &&
-    hasClinched(table.slice(n), remaining, table[n]!.id, champ)
-  )
-    n++;
-  return n;
-};
-
-export const contenders = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-  slack: number,
-): string[] =>
-  table
-    .filter(
-      (s) =>
-        !isEliminated(table, remaining, s.id, champ, slack) &&
-        !(slack && hasClinched(table, remaining, s.id, champ, slack - 1)),
-    )
-    .map((s) => s.id);
-
-export const split = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-  position: number,
-): number => {
-  const tops = table.map((s) => ceiling(s, remaining, champ));
-  let n = position;
-  while (
-    n > 0 &&
-    !table.slice(0, n).every((a) => tops.slice(n).every((t) => ahead(a, t)))
-  )
-    n--;
-  return n;
-};
-
-export const positions = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-): number[] => {
-  let above: string[] = [];
-  return table.slice(0, 10).flatMap((s, k) => {
-    if (above.includes(s.id)) return [];
-    const base = split(table, remaining, champ, k);
-    const ids = contenders(table.slice(base), remaining, champ, k - base);
-    if (ids.length < 2) return [];
-    above = ids;
-    return [k];
-  });
 };
 
 export type Earliest =
@@ -223,6 +167,29 @@ const knockedOut = (
   );
 };
 
+const ROWS = Array.from({ length: 10 }, (_, i) => i + 1);
+
+const threats = (
+  table: Standing[],
+  events: Upcoming[],
+  id: string,
+  rivalId: string,
+  mine: number | null,
+  theirs: number,
+) => {
+  const [next, ...rest] = events as [Upcoming, ...Upcoming[]];
+  const taken = new Set([mine ?? 0, theirs]);
+  const me = addResult(find(table, id), next.kind, mine === null ? [] : [mine]);
+  const safe = (r: Standing, pos: number) =>
+    ahead(me, ceiling(addResult(r, next.kind, [pos]), rest, "drivers"));
+  const held = safe(find(table, rivalId), theirs);
+  const others = table.filter(
+    (r) => r.id !== id && r.id !== rivalId && !safe(r, firstFree(taken)),
+  ).length;
+  const rival = addResult(find(table, rivalId), next.kind, [theirs]);
+  return { me, rival, rest, held, count: others + (held ? 0 : 1) };
+};
+
 function cell(
   table: Standing[],
   events: Upcoming[],
@@ -233,20 +200,23 @@ function cell(
   slack: number,
 ): Cell {
   if (mine === theirs) return null;
-  const [next, ...rest] = events as [Upcoming, ...Upcoming[]];
-  const taken = new Set([mine ?? 0, theirs]);
-  const me = addResult(find(table, id), next.kind, mine === null ? [] : [mine]);
-  const safe = (r: Standing, pos: number) =>
-    ahead(me, ceiling(addResult(r, next.kind, [pos]), rest, "drivers"));
-  const rival = addResult(find(table, rivalId), next.kind, [theirs]);
-  if (knockedOut(table, me, rival, rest, slack)) return "out";
-  const held = safe(find(table, rivalId), theirs);
-  const others = table.filter(
-    (r) => r.id !== id && r.id !== rivalId && !safe(r, firstFree(taken)),
-  ).length;
-  if (others + (held ? 0 : 1) <= slack) return "clinched";
-  return held ? "rival-out" : "open";
+  const t = threats(table, events, id, rivalId, mine, theirs);
+  if (knockedOut(table, t.me, t.rival, t.rest, slack)) return "out";
+  if (t.count <= slack) return "clinched";
+  return t.held ? "rival-out" : "open";
 }
+
+export const lockMatrix = (
+  table: Standing[],
+  events: Upcoming[],
+  id: string,
+  rivalId: string,
+): (number | null)[][] =>
+  [...ROWS, null].map((m) =>
+    [...ROWS, OUTSIDE].map((t) =>
+      m === t ? null : threats(table, events, id, rivalId, m, t).count,
+    ),
+  );
 
 export type Matrix = {
   mine: (number | null)[];
@@ -261,9 +231,8 @@ export function clinchMatrix(
   rivalId: string,
   slack = 0,
 ): Matrix {
-  const top = Array.from({ length: 10 }, (_, i) => i + 1);
-  const mine = [...top, null];
-  const theirs = [...top, OUTSIDE];
+  const mine = [...ROWS, null];
+  const theirs = [...ROWS, OUTSIDE];
   return {
     mine,
     theirs,

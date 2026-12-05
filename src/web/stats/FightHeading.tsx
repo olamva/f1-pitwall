@@ -1,13 +1,6 @@
 import { useMemo, useState, type Ref } from "react";
-import {
-  contenders,
-  positions,
-  settled,
-  split,
-  type Championship,
-  type Standing,
-  type Upcoming,
-} from "../../shared/clinch.ts";
+import type { Championship, Standing, Upcoming } from "../../shared/clinch.ts";
+import { fights, settled, split, type Fight } from "../../shared/fight.ts";
 
 export const usePosition = (
   table: Standing[],
@@ -19,21 +12,19 @@ export const usePosition = (
     [table, events, champ],
   );
   const options = useMemo(
-    () => positions(table, events, champ),
+    () => fights(table, events, champ),
     [table, events, champ],
   );
   const [chosen, setChosen] = useState(won);
-  const done = options.includes(chosen) ? chosen : (options[0] ?? won);
+  const fight = options.find((f) => f.at === chosen) ?? options[0];
+  const done = fight?.at ?? won;
   const base = useMemo(
     () => split(table, events, champ, done),
     [table, events, champ, done],
   );
   const rest = useMemo(() => table.slice(base), [table, base]);
-  const alive = useMemo(
-    () => contenders(rest, events, champ, done - base),
-    [rest, events, champ, done, base],
-  );
-  return { won, base, options, done, setChosen, rest, alive };
+  const alive = fight?.ids ?? [];
+  return { won, base, options, fight, done, setChosen, rest, alive };
 };
 
 export const usePair = (alive: string[]) => {
@@ -47,11 +38,12 @@ export const usePair = (alive: string[]) => {
   return { focus, rival, setFocus, setRival };
 };
 
-const label = (n: number) => (n ? `P${n + 1}` : "the title");
+export const label = ({ at, to }: Fight) =>
+  at ? `P${at + 1}${to > at ? `–P${to + 1}` : ""}` : "the title";
 
 interface FightHeadingProps {
-  options: number[];
-  done: number;
+  options: Fight[];
+  fight: Fight;
   onChange: (n: number) => void;
   gain: number;
   events: number;
@@ -60,7 +52,7 @@ interface FightHeadingProps {
 
 export const FightHeading = ({
   options,
-  done,
+  fight,
   onChange,
   gain,
   events,
@@ -76,14 +68,14 @@ export const FightHeading = ({
         <span className="relative inline-flex">
           <select
             aria-label="Position"
-            value={done}
+            value={fight.at}
             onChange={(e) => onChange(Number(e.target.value))}
             className="glass-control cursor-pointer px-3 py-1"
             style={{ color: "transparent" }}
           >
-            {options.map((n) => (
-              <option key={n} value={n}>
-                {n ? label(n) : "The Title"}
+            {options.map((f) => (
+              <option key={f.at} value={f.at}>
+                {f.at ? label(f) : "The Title"}
               </option>
             ))}
           </select>
@@ -91,11 +83,11 @@ export const FightHeading = ({
             aria-hidden
             className="pointer-events-none absolute inset-y-0 left-3.25 flex items-center"
           >
-            {label(done)}
+            {label(fight)}
           </span>
         </span>
       ) : (
-        ` ${label(done)}`
+        ` ${label(fight)}`
       )}
     </h2>
     <p className="font-f1 flex items-center gap-2 uppercase">
