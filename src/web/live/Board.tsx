@@ -12,6 +12,7 @@ import { flushSync } from "react-dom";
 import type { Round } from "../../shared/season.ts";
 import {
   isRace,
+  redAt,
   type LapRow,
   type Outline,
   type Period,
@@ -226,7 +227,7 @@ export const Board = ({
     traceUrl,
   });
   const race = isRace(state.SessionInfo);
-  const status = trackStatus(state);
+  const status = trackStatus(state, redAt(periods, feed.t) ? "5" : undefined);
   const part = qualifyingPart(state);
   const toggle = (n: string) =>
     setSelected((s) => new Set(s.has(n) ? [] : [n]));

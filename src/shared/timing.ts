@@ -15,6 +15,11 @@ export type Period = {
   to: number | null;
 };
 
+export const redAt = (periods: Period[] | null | undefined, t: number) =>
+  !!periods?.some(
+    (p) => p.kind === "red" && p.from <= t && t < (p.to ?? Infinity),
+  );
+
 export type ScrubPoint = {
   t: number;
   status: string | null;
