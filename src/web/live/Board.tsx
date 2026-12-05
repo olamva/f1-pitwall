@@ -190,6 +190,17 @@ export const Board = ({
     document.addEventListener("fullscreenchange", exit);
     return () => document.removeEventListener("fullscreenchange", exit);
   }, []);
+  useEffect(() => {
+    if (!fullscreen || document.fullscreenElement) return;
+    const stop = new AbortController();
+    const enter = () => {
+      stop.abort();
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    };
+    for (const type of ["click", "keydown"])
+      document.addEventListener(type, enter, { signal: stop.signal });
+    return () => stop.abort();
+  }, [fullscreen]);
   const [bar, setBar] = useState(0);
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
