@@ -1,11 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUp, Timer, Zap } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  FAVOURITE_CODE,
-  FAVOURITE_ROW,
-  useFavourite,
-  useTeamRow,
-} from "../favourite.ts";
+import { FAVOURITE_CODE, useFavourite, useTeamRow } from "../favourite.ts";
 import { Tabs } from "../Tabs.tsx";
 import { TeamLogo } from "../TeamLogo.tsx";
 import type { Rejoin } from "./rejoin.ts";
@@ -336,7 +331,7 @@ const TowerRow = ({
     <tr
       ref={bind}
       onClick={onToggle}
-      className={`relative cursor-pointer border-t border-zinc-800 hover:bg-zinc-800/60 ${selected ? "bg-zinc-700/70" : tint} ${row.status === "OUT" ? "opacity-40" : ""}`}
+      className={`relative cursor-pointer border-t border-zinc-800 hover:bg-zinc-800/60 ${selected ? "bg-zinc-800" : tint} ${row.status === "OUT" ? "opacity-40" : ""}`}
     >
       <td className={`${pad} py-1 text-right text-zinc-400`}>
         {children}
@@ -441,7 +436,7 @@ export const TimingTower = ({
         ref={table}
         className={`tabular w-full grow font-mono ${fit.wide ? "text-sm" : "text-xs"}`}
       >
-        <TowerHead race={race} cut={cut} fit={fit} tyres={tyres}>
+        <TowerHead race={race} fit={fit} tyres={tyres}>
           {bestRow && (
             <BestRow
               bests={bests}
@@ -469,7 +464,7 @@ export const TimingTower = ({
                   ? teamRow(r.team)
                   : selected.size
                     ? ""
-                    : FAVOURITE_ROW
+                    : "bg-zinc-700/70"
               }
               relative={relative !== rows}
               hide={hide}
