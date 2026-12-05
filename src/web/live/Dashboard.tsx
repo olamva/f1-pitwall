@@ -123,7 +123,7 @@ export const Dashboard = ({
             : 0;
     return editing ? Math.max(EDIT_MIN, r) : r;
   };
-  const { spots, ends } = place(columns, rows);
+  const { spots, ends } = place(columns, rows, height);
   const {
     lift,
     sticky,

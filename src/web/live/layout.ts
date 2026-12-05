@@ -11,7 +11,13 @@ const MIN_SHRINK = 160;
 export type Size = "phone" | "tablet" | "desktop" | "display";
 export type Tile = { id: string; h: number | null; span?: number };
 export type Column = { w: number; tiles: Tile[] };
-export type Spot = { col: number; top: number; height: number; span: number };
+export type Spot = {
+  col: number;
+  top: number;
+  height: number;
+  span: number;
+  grown?: boolean;
+};
 export type Edge = "left" | "right";
 export type Drag = {
   kind: "move" | "size";
@@ -44,8 +50,29 @@ export const MAX_COLUMNS: Record<Size, number> = {
 const homes = (columns: Column[], id: string) =>
   columns.flatMap((c, i) => (c.tiles.some((t) => t.id === id) ? [i] : []));
 
-export const place = (columns: Column[], height: (id: string) => number) => {
+const fill = (
+  spots: Map<string, Spot>,
+  tile: Tile | undefined,
+  top: number,
+  kind: (id: string) => string,
+) => {
+  const s = tile && spots.get(tile.id);
+  if (
+    s?.span === 1 &&
+    tile!.h === null &&
+    kind(tile!.id) !== "content" &&
+    s.top + s.height < top
+  )
+    spots.set(tile!.id, { ...s, height: top - s.top, grown: true });
+};
+
+export const place = (
+  columns: Column[],
+  height: (id: string) => number,
+  kind: (id: string) => string = () => "content",
+) => {
   const where = new Map<string, number[]>();
+  const last: (Tile | undefined)[] = [];
   columns.forEach((c, i) =>
     c.tiles.forEach((t) => where.set(t.id, [...(where.get(t.id) ?? []), i])),
   );
@@ -71,9 +98,13 @@ export const place = (columns: Column[], height: (id: string) => number) => {
     const h = height(id);
     const top = Math.max(...cols.map((k) => ends[k]!));
     const span = cols.at(-1)! - cols[0]! + 1;
+    const tile = columns[go]!.tiles[next[go]!];
     if (h) spots.set(id, { col: cols[0]!, top, height: h, span });
     cols.forEach((k) => {
-      if (h) ends[k] = top + h;
+      if (h) {
+        fill(spots, last[k], top, kind);
+        [ends[k], last[k]] = [top + h, tile];
+      }
       next[k]!++;
     });
   }
@@ -141,13 +172,33 @@ export const stick = (
     });
     stretch.set(last.id, Math.max(0, tall));
   });
-  const lift = new Map(
-    [...moved].map(([id, s]) => [
-      id,
-      Math.min(...over.slice(s.col, s.col + s.span)),
-    ]),
-  );
+  moved.forEach((s, id) => {
+    if (s.grown) stretch.set(id, s.height * ROW - GAP);
+  });
+  const lift = lifts(columns, moved, over);
   return { over, lift, sticky, stretch, push, ends: fit, spots: moved };
+};
+
+const lifts = (columns: Column[], spots: Map<string, Spot>, over: number[]) => {
+  const lift = new Map<string, number>();
+  columns.forEach((c, i) => {
+    let cap = 0;
+    c.tiles.forEach(({ id }) => {
+      const s = spots.get(id);
+      if (!s) return;
+      if (s.span === 1) return lift.set(id, Math.max(over[i]!, cap));
+      const l = Math.max(...over.slice(s.col, s.col + s.span));
+      lift.set(id, l);
+      cap = Math.min(l, (s.top + s.height) * ROW);
+    });
+    let floor = 0;
+    c.tiles.toReversed().forEach(({ id }) => {
+      const s = spots.get(id);
+      if (s?.span === 1) lift.set(id, Math.max(lift.get(id)!, floor));
+      else if (s) floor = lift.get(id)!;
+    });
+  });
+  return lift;
 };
 
 export const autoscroll = (

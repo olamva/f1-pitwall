@@ -348,8 +348,8 @@ test("dragging the left edge of a widget spans the left column, and dragging it 
   );
 });
 
-test("a spanning widget keeps the smaller lift of its columns, so that a taller column scrolls under it", () => {
-  const columns = [col(6, "a", "b"), col(6, "a", "tower")];
+test("a spanning widget lifts with its tallest column, and a widget below it lifts until it reaches the top but never slides under it", () => {
+  const columns = [col(6, "c", "a", "b"), col(6, "a", "tower")];
   const { spots, ends } = place(columns, height);
   const fitted = stick(
     columns,
@@ -359,13 +359,51 @@ test("a spanning widget keeps the smaller lift of its columns, so that a taller 
     () => "content",
     () => 40,
   );
-  assert.deepEqual(fitted.over, [0, 120 * 8 - 16 - 601]);
-  assert.equal(fitted.lift.get("a"), 0);
-  assert.equal(fitted.lift.get("b"), 0);
-  assert.equal(fitted.lift.get("tower"), fitted.over[1]);
+  const tall = 130 * 8 - 16 - 601;
+  assert.deepEqual(fitted.over, [0, tall]);
+  assert.equal(fitted.lift.get("c"), tall);
+  assert.equal(fitted.lift.get("a"), tall);
+  assert.equal(fitted.lift.get("b"), 30 * 8);
+  assert.equal(fitted.lift.get("tower"), tall);
 });
 
-test("a widget above a span in its column does not stretch", () => {
+test("an automatic widget above a span grows down to the span, and a widget with a set height keeps the gap", () => {
+  const columns = [col(4, "a", "m"), col(4, "c", "m")];
+  const grown = place(columns, rowsIn, () => "fill");
+  assert.deepEqual(grown.spots.get("c"), {
+    col: 1,
+    top: 0,
+    height: 20,
+    span: 1,
+    grown: true,
+  });
+  const fitted = stick(
+    columns,
+    grown.spots,
+    grown.ends,
+    600,
+    () => "fill",
+    rowsIn,
+  );
+  assert.equal(fitted.stretch.get("c"), 20 * 8 - 16);
+  assert.equal(
+    place(columns, rowsIn, () => "content").spots.get("c")!.height,
+    10,
+  );
+  const set = [
+    col(4, "a", "m"),
+    {
+      w: 4,
+      tiles: [
+        { id: "c", h: 10 },
+        { id: "m", h: null },
+      ],
+    },
+  ];
+  assert.equal(place(set, rowsIn, () => "fill").spots.get("c")!.height, 10);
+});
+
+test("a widget above a span in its column does not stretch, and lifts with the span", () => {
   const columns = [col(6, "tower", "m"), col(6, "m", "a")];
   const { spots, ends } = place(columns, rowsIn);
   const fitted = stick(
@@ -377,7 +415,7 @@ test("a widget above a span in its column does not stretch", () => {
     () => 40,
   );
   assert.deepEqual([...fitted.stretch], []);
-  assert.equal(fitted.lift.get("tower"), 150 * 8 - 16 - 601);
+  assert.equal(fitted.lift.get("tower"), 170 * 8 - 16 - 601);
 });
 
 test("saving keeps each widget in one run of neighbour columns, in the same order in each column", () => {
