@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Hint } from "../Hint.tsx";
 import {
   Droplets,
@@ -369,7 +369,7 @@ export const TeamRadio = ({ radios, rows, selected }: TeamRadioProps) => {
       />
       {!current && <p className="text-sm text-zinc-500">No radio yet.</p>}
       {current && (
-        <div className="mb-3 flex flex-col overflow-hidden rounded-md bg-zinc-950">
+        <div className="filled:min-h-36 mb-3 flex flex-col overflow-hidden rounded-md bg-zinc-950">
           <div className="relative flex items-stretch hover:bg-zinc-800">
             <span
               className="grid w-16 shrink-0 place-items-center"
@@ -426,7 +426,10 @@ export const TeamRadio = ({ radios, rows, selected }: TeamRadioProps) => {
           </div>
         </div>
       )}
-      <ul className="filled:max-h-none filled:min-h-24 filled:flex-1 max-h-60 divide-y divide-zinc-800 overflow-y-auto text-sm">
+      <ul
+        style={{ "--rows": shown.length } as CSSProperties}
+        className="filled:max-h-none filled:min-h-[min(6rem,calc(var(--rows)*33px))] filled:flex-1 max-h-60 divide-y divide-zinc-800 overflow-y-auto text-sm"
+      >
         {shown.map((r) => {
           const active = r.url === current?.url;
           const d = by.get(r.number);
