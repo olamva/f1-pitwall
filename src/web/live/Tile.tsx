@@ -1,4 +1,4 @@
-import { Minus, WandSparkles } from "lucide-react";
+import { Minus, Pin, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { Hint } from "../Hint.tsx";
@@ -34,12 +34,13 @@ const place = (
       }
     : { gridColumn: col + 1 };
 
-const layer = (spot: Spot | undefined) =>
-  !spot
-    ? "absolute inset-x-0 top-0"
-    : spot.span > 1
-      ? "relative z-[25]"
-      : "relative";
+const layer = (spot: Spot | undefined, editing: boolean) => {
+  if (!spot) return "absolute inset-x-0 top-0";
+  if (!spot.pinned) return "relative";
+  return editing
+    ? "pointer-events-none relative z-[19] *:pointer-events-auto"
+    : `relative z-[19] bg-zinc-950 ${spot.top ? "" : "pinned-top"}`;
+};
 
 interface TileProps {
   id: WidgetId;
@@ -63,7 +64,25 @@ interface TileProps {
   onSplit: ((e: PointerEvent<HTMLElement>) => void) | null;
   edges: Edge[];
   onEdge: (edge: Edge, e: PointerEvent<HTMLElement>) => void;
+  onPin: () => void;
 }
+
+const PinButton = ({
+  id,
+  pinned,
+  onPin,
+}: Pick<TileProps, "id" | "onPin"> & { pinned: boolean }) => (
+  <button
+    type="button"
+    aria-label={`${pinned ? "Unpin" : "Pin"} ${WIDGETS[id].title}`}
+    aria-pressed={pinned}
+    onPointerDown={(e) => e.stopPropagation()}
+    onClick={onPin}
+    className={`absolute -top-2.5 -right-2.5 grid size-7 cursor-pointer place-items-center rounded-full text-white shadow-md transition-opacity after:absolute after:-inset-2.5 focus-visible:opacity-100 ${pinned ? "bg-[#e10600]" : "light:bg-zinc-400 bg-zinc-500 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"}`}
+  >
+    <Pin aria-hidden="true" className="size-4" strokeWidth={2.5} />
+  </button>
+);
 
 export const Tile = ({
   id,
@@ -87,12 +106,13 @@ export const Tile = ({
   onSplit,
   edges,
   onEdge,
+  onPin,
 }: TileProps) => (
   <div
     ref={cell}
     onPointerDown={(e) => !editing && onPress("move", e)}
     data-held={held}
-    className={`min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${layer(spot)}`}
+    className={`min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${layer(spot, editing)}`}
     style={{
       ...place(col, spot, lift, fixed, push ?? 0),
     }}
@@ -133,8 +153,9 @@ export const Tile = ({
       {editing && (
         <div
           onPointerDown={(e) => onPress("move", e)}
-          className={`absolute inset-0 z-10 rounded-xl ${moving ? "cursor-grabbing" : "cursor-grab"}`}
+          className={`group absolute inset-0 z-10 rounded-xl ${moving ? "cursor-grabbing" : "cursor-grab"}`}
         >
+          <PinButton id={id} pinned={!!spot?.pinned} onPin={onPin} />
           <button
             type="button"
             aria-label={`Remove ${WIDGETS[id].title}`}
