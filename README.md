@@ -1,4 +1,4 @@
-<img src="src/web/public/icon-512.png" width="160" alt="F1 Pitwall">
+<img src=".github/logo.svg" alt="F1 Pitwall">
 
 F1 Pitwall is an F1 site: live timing, replays of recent sessions, and season stats with a championship clinch calculator.
 
