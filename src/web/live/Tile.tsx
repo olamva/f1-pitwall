@@ -1,4 +1,5 @@
-import { Minus } from "lucide-react";
+import { Minus, WandSparkles } from "lucide-react";
+import { useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { Hint } from "../Hint.tsx";
 import { GAP, ROW, type Spot } from "./layout.ts";
@@ -139,6 +140,7 @@ export const Tile = ({
     <Handle
       id={id}
       shown={editing && !moving && !!spot}
+      auto={!fixed}
       onPress={onPress}
       onAuto={onAuto}
     />
@@ -167,28 +169,49 @@ const Split = ({ onSplit }: Pick<TileProps, "onSplit">) =>
 interface HandleProps {
   id: WidgetId;
   shown: boolean;
+  auto: boolean;
   onPress: TileProps["onPress"];
   onAuto: () => void;
 }
 
-const Handle = ({ id, shown, onPress, onAuto }: HandleProps) =>
-  shown &&
-  WIDGETS[id].height !== "content" && (
-    <Hint
-      label="Drag to resize"
-      text="Double-tap to use automatic height."
-      className="absolute right-0 bottom-0 z-20 size-20"
-    >
-      <span
-        role="presentation"
-        onPointerDown={(e) => onPress("size", e)}
-        onPointerUp={(e) => {
-          if (tap.id === id && e.timeStamp - tap.at < DOUBLE_TAP) onAuto();
-          tap = { id, at: e.timeStamp };
-        }}
-        className="absolute inset-0 cursor-nwse-resize touch-none"
+const Handle = ({ id, shown, auto, onPress, onAuto }: HandleProps) => {
+  const [taps, setTaps] = useState(0);
+  return (
+    shown &&
+    WIDGETS[id].height !== "content" && (
+      <Hint
+        label="Drag to resize"
+        text={
+          auto
+            ? "The height is automatic."
+            : "Double-tap to use automatic height."
+        }
+        className="absolute right-0 bottom-0 z-20 size-20"
       >
-        <span className="light:border-zinc-400 absolute right-1 bottom-5 size-7 rounded-br-xl border-r-[5px] border-b-[5px] border-zinc-500 drop-shadow" />
-      </span>
-    </Hint>
+        <span
+          role="presentation"
+          onPointerDown={(e) => onPress("size", e)}
+          onPointerUp={(e) => {
+            if (tap.id === id && e.timeStamp - tap.at < DOUBLE_TAP) {
+              onAuto();
+              setTaps((n) => n + 1);
+            }
+            tap = { id, at: e.timeStamp };
+          }}
+          className="absolute inset-0 cursor-nwse-resize touch-none"
+        >
+          {auto && (
+            <span
+              key={taps}
+              className="light:bg-zinc-400 animate-pop absolute right-10 bottom-5 flex items-center gap-1 rounded-full bg-zinc-500 py-0.5 pr-2 pl-1.5 text-[11px] font-bold tracking-wide text-white uppercase shadow-md"
+            >
+              <WandSparkles aria-hidden="true" className="size-3" />
+              Auto
+            </span>
+          )}
+          <span className="light:border-zinc-400 absolute right-1 bottom-5 size-7 rounded-br-xl border-r-[5px] border-b-[5px] border-zinc-500 drop-shadow" />
+        </span>
+      </Hint>
+    )
   );
+};
