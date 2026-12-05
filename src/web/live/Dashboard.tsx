@@ -125,6 +125,8 @@ export const Dashboard = ({
     return editing ? Math.max(EDIT_MIN, r) : r;
   };
   const { spots, ends } = place(columns, rows, height);
+  const pixels = (id: string) =>
+    fixed.get(id) == null ? (px[id] ?? 0) : fixed.get(id)! * ROW;
   const {
     lift,
     sticky,
@@ -132,9 +134,7 @@ export const Dashboard = ({
     push,
     ends: fit,
     spots: placed,
-  } = stick(columns, spots, ends, avail, height, (id) =>
-    fixed.get(id) == null ? (px[id] ?? 0) : fixed.get(id)! * ROW,
-  );
+  } = stick(columns, spots, ends, avail, height, pixels, editing);
   frozen.current = stretch;
   const natural = (id: string) => {
     const shown = contents.current.get(id)!;

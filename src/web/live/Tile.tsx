@@ -38,8 +38,8 @@ const layer = (spot: Spot | undefined, editing: boolean) => {
   if (!spot) return "absolute inset-x-0 top-0";
   if (!spot.pinned) return "relative";
   return editing
-    ? "pointer-events-none relative z-[25] *:pointer-events-auto"
-    : "relative z-[25] bg-zinc-950";
+    ? "pointer-events-none relative z-[19] *:pointer-events-auto"
+    : "relative z-[19] bg-zinc-950";
 };
 
 interface TileProps {

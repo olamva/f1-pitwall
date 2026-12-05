@@ -95,10 +95,7 @@ export const place = (
     const id = head(go < 0 ? c : go)!;
     const cols = where.get(id)!;
     if (go < 0) {
-      where.set(
-        id,
-        cols.filter((k) => k !== c),
-      );
+      where.set(id, cols.toSpliced(cols.indexOf(c), 1));
       next[c]!++;
       continue;
     }
@@ -127,6 +124,7 @@ export const stick = (
   avail: number,
   kind: (id: string) => string,
   px: (id: string) => number,
+  still = false,
 ) => {
   const past = (end: number) => Math.max(0, end * ROW - GAP - avail - 1);
   const over = ends.map(past);
@@ -185,9 +183,9 @@ export const stick = (
   moved.forEach((s, id) => {
     if (s.grown) stretch.set(id, s.height * ROW - GAP);
   });
-  const lift = lifts(columns, moved, over, past);
+  const lift = lifts(columns, moved, over, still ? null : past);
   moved.forEach((s, id) => {
-    if (!sticky.has(s.col) && !s.pinned) lift.delete(id);
+    if (!sticky.has(s.col) && (still || !s.pinned)) lift.delete(id);
   });
   return { over, lift, sticky, stretch, push, ends: fit, spots: moved };
 };
@@ -196,7 +194,7 @@ const lifts = (
   columns: Column[],
   spots: Map<string, Spot>,
   over: number[],
-  past: (end: number) => number,
+  past: ((end: number) => number) | null,
 ) => {
   const lift = new Map<string, number>();
   columns.forEach((c, i) => {
@@ -204,7 +202,7 @@ const lifts = (
     c.tiles.forEach(({ id }) => {
       const s = spots.get(id);
       if (!s) return;
-      if (s.pinned) return lift.set(id, past(s.top + s.height));
+      if (s.pinned && past) return lift.set(id, past(s.top + s.height));
       if (s.span === 1) return lift.set(id, Math.max(over[i]!, cap));
       const l = Math.max(...over.slice(s.col, s.col + s.span));
       lift.set(id, l);
@@ -213,7 +211,7 @@ const lifts = (
     let floor = 0;
     c.tiles.toReversed().forEach(({ id }) => {
       const s = spots.get(id);
-      if (!s || s.pinned) return;
+      if (!s || (s.pinned && past)) return;
       if (s.span > 1) floor = lift.get(id)!;
       else lift.set(id, Math.max(lift.get(id)!, floor));
     });
