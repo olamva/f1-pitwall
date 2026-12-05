@@ -24,7 +24,10 @@ export class Traces {
 
   best(number: string, lap: number, time: string, end: number) {
     const seconds = lapSeconds(time);
-    if (seconds)
+    const known =
+      this.laps[number]?.[lap] ??
+      this.pending.find((p) => p.number === number && p.lap === lap);
+    if (seconds && known?.time !== time)
       this.pending.push({
         number,
         lap,

@@ -342,6 +342,26 @@ test("dragging the left edge of a top widget moves it to the top of the left col
   assert.deepEqual(back, wide);
 });
 
+test("a spanning widget keeps the smaller lift of its columns, so that a taller column scrolls under it", () => {
+  const columns = [
+    { w: 6, tiles: [{ id: "a", h: null, span: 2 }, ...col(6, "b").tiles] },
+    col(6, "tower"),
+  ];
+  const { spots, ends } = place(columns, height);
+  const fitted = stick(
+    columns,
+    spots,
+    ends,
+    600,
+    () => "content",
+    () => 40,
+  );
+  assert.deepEqual(fitted.over, [0, 120 * 8 - 16 - 601]);
+  assert.equal(fitted.lift.get("a"), 0);
+  assert.equal(fitted.lift.get("b"), 0);
+  assert.equal(fitted.lift.get("tower"), fitted.over[1]);
+});
+
 test("saving keeps a span only on a top widget and keeps an empty column that a span covers", () => {
   const covered = [{ w: 4, tiles: [{ id: "a", h: null, span: 2 }] }, col(4)];
   assert.deepEqual(tidy(covered), covered);
