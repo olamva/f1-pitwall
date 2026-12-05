@@ -9,6 +9,7 @@ import type {
 } from "../shared/season.ts";
 import {
   lapSeconds,
+  redAt,
   type FastestLaps,
   type Outline,
   type ScrubPoint,
@@ -440,9 +441,7 @@ export function replay(path: string): Promise<Replay> {
 export const scrub = (r: Replay): ScrubPoint[] =>
   r.checkpoints.map(({ t, state }: { t: number; state: any }) => ({
     t,
-    status: r.session.periods.some(
-      (p) => p.kind === "red" && p.from <= t && t < (p.to ?? Infinity),
-    )
+    status: redAt(r.session.periods, t)
       ? "5"
       : (state.TrackStatus?.Status ?? null),
     order: Object.entries<any>(state.TimingData?.Lines ?? {})

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { redAt, type Period } from "../src/shared/timing.ts";
 import { sectorFlags, trackStatus } from "../src/web/live/view.ts";
 
 test("green track status shows no flag banner", () => {
@@ -8,6 +9,17 @@ test("green track status shows no flag banner", () => {
     null,
   );
   assert.equal(trackStatus({}), null);
+});
+
+test("red flag banner stays until the red flag period ends", () => {
+  const state = { TrackStatus: { Status: "1", Message: "AllClear" } };
+  const periods: Period[] = [{ kind: "red", from: 10, to: null }];
+  const banner = (t: number) =>
+    trackStatus(state, redAt(periods, t) ? "5" : undefined)?.label;
+  assert.equal(banner(5), undefined);
+  assert.equal(banner(20), "Red Flag");
+  periods[0]!.to = 30;
+  assert.equal(banner(30), undefined);
 });
 
 test("safety car banner ends after the in this lap message", () => {
