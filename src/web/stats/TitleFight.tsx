@@ -22,7 +22,7 @@ import { Pick } from "../Pick.tsx";
 import { Champion } from "./Champion.tsx";
 import { Contenders } from "./Contenders.tsx";
 import { Faceoff } from "./Faceoff.tsx";
-import { FightHeading, usePair, usePosition } from "./FightHeading.tsx";
+import { FightHeading, label, usePair, usePosition } from "./FightHeading.tsx";
 import { Lineup } from "./Lineup.tsx";
 import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
@@ -329,6 +329,7 @@ export const TitleFight = ({
     won,
     base,
     options,
+    fight,
     done,
     setChosen,
     rest: table,
@@ -339,7 +340,6 @@ export const TitleFight = ({
   const prize = place || "the title";
   const { focus, rival, setFocus, setRival } = usePair(alive);
   const gain = maxGain(events, champ);
-  const fight = options.length > 0;
   const nextRef = useRef<HTMLDivElement>(null);
   return (
     <div className="space-y-4">
@@ -349,7 +349,7 @@ export const TitleFight = ({
           season={season}
           table={full}
           who={who}
-          next={fight ? place : undefined}
+          next={fight && label(fight)}
           onNext={() =>
             nextRef.current?.scrollIntoView({
               behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -367,7 +367,7 @@ export const TitleFight = ({
           <FightHeading
             ref={nextRef}
             options={options}
-            done={done}
+            fight={fight}
             onChange={setChosen}
             gain={gain}
             events={events.length}

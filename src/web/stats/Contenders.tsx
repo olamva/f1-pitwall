@@ -6,6 +6,7 @@ import {
   type Standing,
   type Upcoming,
 } from "../../shared/clinch.ts";
+import { reach } from "../../shared/fight.ts";
 import { DriverHover } from "../DriverCard.tsx";
 import { TeamHover } from "../TeamCard.tsx";
 import { TeamLogo } from "../TeamLogo.tsx";
@@ -127,6 +128,14 @@ export const Contenders = ({
   const columns: Column[] = [
     { label: "Pts", cell: (s) => s.points },
     { label: "Max", cell: (s) => s.points + gain, muted: true },
+    {
+      label: "Range",
+      muted: true,
+      cell: (s) => {
+        const [hi, lo] = reach(table, events, s.id, champ).map((p) => p + base);
+        return hi === lo ? `P${hi}` : `P${hi}–P${lo}`;
+      },
+    },
   ];
   if (events.length > 1)
     columns.push({

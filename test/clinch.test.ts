@@ -5,20 +5,17 @@ import {
   constructorNeeds,
   finishesAtLeast,
   finishesAtMost,
-  contenders,
-  positions,
-  split,
   othersAfterWin,
   outscoreBy,
   earliestClinch,
   hasClinched,
   isEliminated,
-  settled,
   simulate,
   tieBreak,
   type Standing,
   type Upcoming,
 } from "../src/shared/clinch.ts";
+import { fights, reach, settled, split } from "../src/shared/fight.ts";
 
 const s = (id: string, points: number, wins: number): Standing => ({
   id,
@@ -253,9 +250,37 @@ test("a position joins the fight above when its holder can still reach that figh
     s("e", 50, 0),
   ];
   const events = [race(24, "R24")];
-  assert.deepEqual(positions(table, events, "drivers"), [0, 3]);
-  assert.deepEqual(contenders(table, events, "drivers", 3), ["c", "d", "e"]);
+  assert.deepEqual(fights(table, events, "drivers"), [
+    { at: 0, to: 2, ids: ["a", "b", "c"] },
+    { at: 3, to: 4, ids: ["c", "d", "e"] },
+  ]);
   assert.equal(split(table, events, "drivers", 3), 0);
+});
+
+test("2026 before Abu Dhabi: fights that share drivers merge into the fight for P3–P6", () => {
+  const table = [
+    s("antonelli", 400, 0),
+    s("max_verstappen", 350, 0),
+    s("russell", 282, 0),
+    s("hamilton", 275, 0),
+    s("norris", 274, 0),
+    s("leclerc", 256, 0),
+    s("piastri", 182, 0),
+  ];
+  const events = [race(24, "Abu Dhabi")];
+  assert.deepEqual(fights(table, events, "drivers"), [
+    { at: 2, to: 5, ids: ["russell", "hamilton", "norris", "leclerc"] },
+  ]);
+  assert.deepEqual(
+    ["russell", "hamilton", "leclerc"].map((id) =>
+      reach(table, events, id, "drivers"),
+    ),
+    [
+      [3, 5],
+      [3, 6],
+      [4, 6],
+    ],
+  );
 });
 
 test("2026 constructors before Abu Dhabi: the fights are for P3, P5 and P7", () => {
@@ -273,12 +298,16 @@ test("2026 constructors before Abu Dhabi: the fights are for P3, P5 and P7", () 
     ["cadillac", 0],
   ].map(([id, points]) => s(id as string, points as number, 0));
   const events = [race(24, "Abu Dhabi")];
-  assert.deepEqual(positions(table, events, "constructors"), [2, 4, 6]);
-  assert.deepEqual(split(table, events, "constructors", 4), 4);
-  assert.deepEqual(contenders(table.slice(4), events, "constructors", 0), [
-    "rb",
-    "alpine",
+  assert.deepEqual(fights(table, events, "constructors"), [
+    { at: 2, to: 3, ids: ["red_bull", "mclaren"] },
+    { at: 4, to: 5, ids: ["rb", "alpine"] },
+    {
+      at: 6,
+      to: 10,
+      ids: ["haas", "audi", "williams", "aston_martin", "cadillac"],
+    },
   ]);
+  assert.deepEqual(split(table, events, "constructors", 4), 4);
 });
 
 test("a tie between teams with equal countbacks depends on the finishes", () => {

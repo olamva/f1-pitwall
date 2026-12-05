@@ -54,7 +54,7 @@ export function beatsOnCountback(a: number[], b: number[]): boolean {
   return mine > theirs;
 }
 
-const ahead = (a: Standing, b: Standing): boolean =>
+export const ahead = (a: Standing, b: Standing): boolean =>
   a.points > b.points ||
   (a.points === b.points && beatsOnCountback(a.countback, b.countback));
 
@@ -63,7 +63,11 @@ const memo = new WeakMap<
   Map<string, WeakMap<Standing, Standing>>
 >();
 
-const ceiling = (s: Standing, events: Upcoming[], champ: Championship) => {
+export const ceiling = (
+  s: Standing,
+  events: Upcoming[],
+  champ: Championship,
+) => {
   const byChamp = memo.get(events) ?? new Map();
   memo.set(events, byChamp);
   const cache: WeakMap<Standing, Standing> =
@@ -76,7 +80,7 @@ const ceiling = (s: Standing, events: Upcoming[], champ: Championship) => {
   return top;
 };
 
-const find = (table: Standing[], id: string): Standing => {
+export const find = (table: Standing[], id: string): Standing => {
   const s = table.find((x) => x.id === id);
   if (!s) throw new Error(`no standing for ${id}`);
   return s;
@@ -110,66 +114,6 @@ export const isEliminated = (
 ): boolean => {
   const best = ceiling(find(table, id), remaining, champ);
   return table.filter((r) => r.id !== id && ahead(r, best)).length > slack;
-};
-
-export const settled = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-): number => {
-  let n = 0;
-  while (
-    n < table.length - 1 &&
-    hasClinched(table.slice(n), remaining, table[n]!.id, champ)
-  )
-    n++;
-  return n;
-};
-
-export const contenders = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-  slack: number,
-): string[] =>
-  table
-    .filter(
-      (s) =>
-        !isEliminated(table, remaining, s.id, champ, slack) &&
-        !(slack && hasClinched(table, remaining, s.id, champ, slack - 1)),
-    )
-    .map((s) => s.id);
-
-export const split = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-  position: number,
-): number => {
-  const tops = table.map((s) => ceiling(s, remaining, champ));
-  let n = position;
-  while (
-    n > 0 &&
-    !table.slice(0, n).every((a) => tops.slice(n).every((t) => ahead(a, t)))
-  )
-    n--;
-  return n;
-};
-
-export const positions = (
-  table: Standing[],
-  remaining: Upcoming[],
-  champ: Championship,
-): number[] => {
-  let above: string[] = [];
-  return table.slice(0, 10).flatMap((s, k) => {
-    if (above.includes(s.id)) return [];
-    const base = split(table, remaining, champ, k);
-    const ids = contenders(table.slice(base), remaining, champ, k - base);
-    if (ids.length < 2) return [];
-    above = ids;
-    return [k];
-  });
 };
 
 export type Earliest =
