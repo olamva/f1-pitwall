@@ -23,7 +23,7 @@ export const encode = (layouts: Layouts) =>
       (s) =>
         `${CODES[s]}=${layouts[s]!.map(
           (c) =>
-            `${c.w}:${c.tiles.map((t) => (t.h === null ? t.id : `${t.id}.${t.h}`)).join(",")}`,
+            `${c.w}:${c.tiles.map((t) => `${t.id}${t.h === null ? "" : `.${t.h}`}${t.span ? `~${t.span}` : ""}`).join(",")}`,
         ).join("|")}`,
     )
     .join(";");
@@ -42,8 +42,13 @@ const parse = (text: string): Layouts =>
             return {
               w: Number(w),
               tiles: tiles.split(",").map((t) => {
-                const [id, h] = t.split(".");
-                return { id, h: h === undefined ? null : Number(h) };
+                const [tile = "", span] = t.split("~");
+                const [id, h] = tile.split(".");
+                return {
+                  id,
+                  h: h === undefined ? null : Number(h),
+                  ...(span !== undefined && { span: Number(span) }),
+                };
               }),
             };
           }),

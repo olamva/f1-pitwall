@@ -22,6 +22,7 @@ import {
   aim,
   autoscroll,
   drop,
+  edges,
   GAP,
   gapAt,
   MAX_COLUMNS,
@@ -34,8 +35,11 @@ import {
   SIZES,
   split,
   stick,
+  extend,
   widen,
   type Column,
+  type Drag,
+  type Edge,
   type Side,
   type Size,
 } from "./layout.ts";
@@ -58,24 +62,6 @@ const EDIT_MIN = 12;
 const DWELL = 250;
 
 const prevent = (e: TouchEvent) => e.preventDefault();
-
-type Drag = {
-  kind: "move" | "size";
-  id: string;
-  dx: number;
-  dy: number;
-  sx: number;
-  sy: number;
-  x: number;
-  y: number;
-  start: Column[];
-  near: number;
-  since: number;
-  gap: number;
-  live: boolean;
-  natural: number;
-  tail: number;
-};
 
 interface DashboardProps {
   tiles: Record<WidgetId, () => ReactNode>;
@@ -221,10 +207,10 @@ export const Dashboard = ({
           )
         : base;
     } else {
-      const spot = place(d.start, rows).spots.get(d.id)!;
+      const { col, span } = place(d.start, rows).spots.get(d.id)!;
       const content = d.y + d.dy - box.top - cells.current.get(d.id)!.offsetTop;
       next = resize(
-        widen(d.start, box.width, spot.col, d.x + d.dx - box.left),
+        widen(d.start, box.width, col + span - 1, d.x + d.dx - box.left),
         d.id,
         rowsFor(d.id, content, d.natural),
       );
@@ -366,6 +352,17 @@ export const Dashboard = ({
     );
   };
 
+  const spread = (
+    id: string,
+    edge: Edge,
+    e: ReactPointerEvent<HTMLElement>,
+  ) => {
+    const box = grid.current!.getBoundingClientRect();
+    const next = (m: PointerEvent) =>
+      extend(saved, box.width, id, edge, m.clientX - box.left);
+    track(e, saved, next, setDraft, setSaved);
+  };
+
   const below = pairs(columns, placed, height);
   useCentered(below, grid, cells.current, contents.current, push);
 
@@ -490,6 +487,8 @@ export const Dashboard = ({
                     ? (e) => share([id, below.get(id)!], e)
                     : null
                 }
+                edges={editing && !active && spot ? edges(saved, id) : []}
+                onEdge={(edge, e) => spread(id, edge, e)}
               />,
             ];
           })}
