@@ -1289,8 +1289,8 @@ html:has(dialog[open]) {
   width: 100vw;
 }
 
-:has(> .board[data-focus]) > :not(.board),
-:root:has(main:not([inert]) .board[data-focus]) :is(header, .top-band) {
+:has(> .board[data-fullscreen]) > :not(.board),
+:root:has(main:not([inert]) .board[data-fullscreen]) :is(header, .top-band) {
   display: none;
 }
 
@@ -1298,7 +1298,7 @@ html:has(dialog[open]) {
   overscroll-behavior-y: none;
 }
 
-.board[data-focus] > .status-row {
+.board[data-fullscreen] > .status-row {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -1306,7 +1306,7 @@ html:has(dialog[open]) {
   padding: var(--page-top) 1rem 1rem;
 }
 
-.board[data-focus] > .status-row::before {
+.board[data-fullscreen] > .status-row::before {
   content: "";
   position: absolute;
   inset: 0;
