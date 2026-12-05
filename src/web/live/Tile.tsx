@@ -34,6 +34,13 @@ const place = (
       }
     : { gridColumn: col + 1 };
 
+const layer = (spot: Spot | undefined) =>
+  !spot
+    ? "absolute inset-x-0 top-0"
+    : spot.span > 1
+      ? "relative z-[25] bg-zinc-950"
+      : "relative";
+
 interface TileProps {
   id: WidgetId;
   index: number;
@@ -85,7 +92,7 @@ export const Tile = ({
     ref={cell}
     onPointerDown={(e) => !editing && onPress("move", e)}
     data-held={held}
-    className={`min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${spot ? "relative" : "absolute inset-x-0 top-0"}`}
+    className={`min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${layer(spot)}`}
     style={{
       ...place(col, spot, lift, fixed, push ?? 0),
     }}

@@ -175,30 +175,13 @@ export const stick = (
   moved.forEach((s, id) => {
     if (s.grown) stretch.set(id, s.height * ROW - GAP);
   });
-  const lift = lifts(columns, moved, over);
+  const lift = new Map(
+    [...moved].map(([id, s]) => [
+      id,
+      Math.min(...over.slice(s.col, s.col + s.span)),
+    ]),
+  );
   return { over, lift, sticky, stretch, push, ends: fit, spots: moved };
-};
-
-const lifts = (columns: Column[], spots: Map<string, Spot>, over: number[]) => {
-  const lift = new Map<string, number>();
-  columns.forEach((c, i) => {
-    let cap = 0;
-    c.tiles.forEach(({ id }) => {
-      const s = spots.get(id);
-      if (!s) return;
-      if (s.span === 1) return lift.set(id, Math.max(over[i]!, cap));
-      const l = Math.max(...over.slice(s.col, s.col + s.span));
-      lift.set(id, l);
-      cap = Math.min(l, (s.top + s.height) * ROW);
-    });
-    let floor = 0;
-    c.tiles.toReversed().forEach(({ id }) => {
-      const s = spots.get(id);
-      if (s?.span === 1) lift.set(id, Math.max(lift.get(id)!, floor));
-      else if (s) floor = lift.get(id)!;
-    });
-  });
-  return lift;
 };
 
 export const autoscroll = (
