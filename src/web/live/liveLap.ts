@@ -88,7 +88,7 @@ export const useProjected = ({
   const seconds = liveSeconds(
     clock.current,
     ref,
-    laps[driver ?? ""]?.at(-1)?.t,
+    laps[driver ?? ""]?.findLast((l) => l.t <= (clock.current?.at ?? 0))?.t,
   );
   return on ? projectLaps(rows, pbs, bests, { number: driver, seconds }) : rows;
 };
