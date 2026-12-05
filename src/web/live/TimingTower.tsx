@@ -301,6 +301,7 @@ interface TowerRowProps {
   fit: Fit;
   lapOwner: boolean;
   selected: boolean;
+  favourite: boolean;
   tint: string;
   relative: boolean;
   hide: string;
@@ -318,6 +319,7 @@ const TowerRow = ({
   fit,
   lapOwner,
   selected,
+  favourite,
   tint,
   relative,
   hide,
@@ -329,12 +331,12 @@ const TowerRow = ({
 }: TowerRowProps) => {
   const pad = fit.wide ? "px-2" : "px-1";
   const gap = row.position === 1 && race && !relative ? "Leader" : row.gap;
-  const red = tint === FAVOURITE_ROW ? FAVOURITE_CODE : "";
+  const red = favourite ? FAVOURITE_CODE : "";
   return (
     <tr
       ref={bind}
       onClick={onToggle}
-      className={`relative cursor-pointer border-t border-zinc-800 hover:bg-zinc-800/60 ${selected ? "bg-zinc-800" : tint} ${row.status === "OUT" ? "opacity-40" : ""}`}
+      className={`relative cursor-pointer border-t border-zinc-800 hover:bg-zinc-800/60 ${selected ? "bg-zinc-700/70" : tint} ${row.status === "OUT" ? "opacity-40" : ""}`}
     >
       <td className={`${pad} py-1 text-right text-zinc-400`}>
         {children}
@@ -461,7 +463,14 @@ export const TimingTower = ({
               fit={fit}
               lapOwner={bests.lap?.number === r.number}
               selected={selected.has(r.number)}
-              tint={r.tla === favourite?.code ? FAVOURITE_ROW : teamRow(r.team)}
+              favourite={r.tla === favourite?.code}
+              tint={
+                r.tla !== favourite?.code
+                  ? teamRow(r.team)
+                  : selected.size
+                    ? ""
+                    : FAVOURITE_ROW
+              }
               relative={relative !== rows}
               hide={hide}
               scale={scale}

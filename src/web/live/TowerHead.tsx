@@ -10,9 +10,13 @@ interface SessionBestProps {
 }
 
 export const SessionBest = ({ bests, wide }: SessionBestProps) => (
-  <>
+  <div
+    className={
+      wide ? "flex items-center gap-x-4 whitespace-nowrap" : "contents"
+    }
+  >
     <span className="font-f1 tracking-wider text-zinc-500 uppercase max-sm:hidden">
-      Session best
+      Best
     </span>
     <div
       className={
@@ -38,7 +42,7 @@ export const SessionBest = ({ bests, wide }: SessionBestProps) => (
         </span>
       ))}
     </div>
-  </>
+  </div>
 );
 
 interface TowerHeadProps {
