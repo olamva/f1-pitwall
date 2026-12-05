@@ -12,6 +12,7 @@ import { flushSync } from "react-dom";
 import type { Round } from "../../shared/season.ts";
 import {
   isRace,
+  redAt,
   type LapRow,
   type Outline,
   type Period,
@@ -189,6 +190,17 @@ export const Board = ({
     document.addEventListener("fullscreenchange", exit);
     return () => document.removeEventListener("fullscreenchange", exit);
   }, []);
+  useEffect(() => {
+    if (!fullscreen || document.fullscreenElement) return;
+    const stop = new AbortController();
+    const enter = () => {
+      stop.abort();
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    };
+    for (const type of ["click", "keydown"])
+      document.addEventListener(type, enter, { signal: stop.signal });
+    return () => stop.abort();
+  }, [fullscreen]);
   const [bar, setBar] = useState(0);
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -226,7 +238,7 @@ export const Board = ({
     traceUrl,
   });
   const race = isRace(state.SessionInfo);
-  const status = trackStatus(state);
+  const status = trackStatus(state, redAt(periods, feed.t) ? "5" : undefined);
   const part = qualifyingPart(state);
   const toggle = (n: string) =>
     setSelected((s) => new Set(s.has(n) ? [] : [n]));

@@ -363,8 +363,8 @@ const TRACK_STATUS: Record<string, { label: string; tone: string }> = {
 
 export const trackStatus = (
   state: Obj,
+  code: string | undefined = state.TrackStatus?.Status,
 ): { label: string; tone: string } | null => {
-  const code = state.TrackStatus?.Status;
   if (!code || code === "1") return null;
   if (
     code === "4" &&
