@@ -922,118 +922,49 @@ select.glass-control {
 }
 
 .flag-banner {
-  --cut: 0.75rem;
   position: relative;
   overflow: hidden;
-  isolation: isolate;
-  clip-path: polygon(
-    var(--cut) 0,
-    100% 0,
-    calc(100% - var(--cut)) 100%,
-    0 100%
-  );
-  animation: flag-reveal 0.5s cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: flag-reveal 0.4s cubic-bezier(0.7, 0, 0.2, 1) both;
+
+  > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    animation: flag-text 0.3s 0.3s ease-out both;
+  }
 }
 
-.flag-banner > span {
-  display: inline-block;
-  padding: 0.125rem 1.25rem;
-  background-color: inherit;
-  clip-path: polygon(
-    var(--cut) 0,
-    100% 0,
-    calc(100% - var(--cut)) 100%,
-    0 100%
-  );
-  animation: flag-text 0.45s 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-
-.flag-banner::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 -2rem;
-  z-index: -1;
-  background:
-    linear-gradient(
-        60deg,
-        rgb(0 0 0 / 0.2) 25%,
-        transparent 25% 50%,
-        rgb(0 0 0 / 0.2) 50% 75%,
-        transparent 75%
-      )
-      0 0 / 2rem 50%,
-    linear-gradient(
-        120deg,
-        rgb(0 0 0 / 0.2) 25%,
-        transparent 25% 50%,
-        rgb(0 0 0 / 0.2) 50% 75%,
-        transparent 75%
-      )
-      0 100% / 2rem 50%;
-  background-repeat: repeat-x;
-  animation:
-    flag-stripes 0.8s linear infinite,
-    flag-pulse 1s ease-in-out infinite alternate;
-}
-
-.flag-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgb(255 255 255 / 0.6) 50%,
-    transparent 65%
-  );
-  mix-blend-mode: overlay;
-  translate: -100% 0;
-  animation: flag-sweep 2.4s 0.4s ease-in-out infinite;
+.flag-grid {
+  display: block;
+  width: 100%;
+  aspect-ratio: 50 / 4;
+  animation: flag-clock 1s linear infinite;
 }
 
 .flag-banner.paused,
-.flag-banner.paused > span,
-.flag-banner.paused::before,
-.flag-banner.paused::after {
+.flag-banner.paused > * {
   animation-play-state: paused;
+}
+
+@keyframes flag-clock {
+  to {
+    --clock: 1;
+  }
 }
 
 @keyframes flag-reveal {
   from {
-    clip-path: polygon(
-      var(--cut) 0,
-      calc(var(--cut) * 2) 0,
-      var(--cut) 100%,
-      0 100%
-    );
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 
 @keyframes flag-text {
   from {
     opacity: 0;
-    letter-spacing: 0.6em;
-    translate: -1rem 0;
-  }
-}
-
-@keyframes flag-stripes {
-  to {
-    translate: 2rem 0;
-  }
-}
-
-@keyframes flag-pulse {
-  to {
-    opacity: 0.25;
-  }
-}
-
-@keyframes flag-sweep {
-  60%,
-  to {
-    translate: 100% 0;
   }
 }
 
@@ -1215,9 +1146,7 @@ section:has(> .spotlight),
   }
 
   .flag-banner,
-  .flag-banner > span,
-  .flag-banner::before,
-  .flag-banner::after {
+  .flag-banner > * {
     animation: none;
   }
 

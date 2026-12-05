@@ -62,7 +62,7 @@ const SEGMENT: Record<number, Mark> = {
 
 const values = (x: unknown): Obj[] =>
   Array.isArray(x)
-    ? x
+    ? x.filter(Boolean)
     : x && typeof x === "object"
       ? Object.values(x as Obj)
       : [];
@@ -352,34 +352,6 @@ export const radios = (state: Obj): Radio[] =>
       url: `https://livetiming.formula1.com/static/${state.SessionInfo?.Path ?? ""}${c.Path}`,
     }))
     .reverse();
-
-const TRACK_STATUS: Record<string, { label: string; tone: string }> = {
-  "2": { label: "Yellow Flag", tone: "bg-yellow-400 text-black" },
-  "4": { label: "Safety Car", tone: "bg-yellow-400 text-black" },
-  "5": { label: "Red Flag", tone: "bg-red-600 text-white" },
-  "6": { label: "VSC", tone: "bg-yellow-400 text-black" },
-  "7": { label: "VSC Ending", tone: "bg-yellow-300 text-black" },
-};
-
-export const trackStatus = (
-  state: Obj,
-  code: string | undefined = state.TrackStatus?.Status,
-): { label: string; tone: string } | null => {
-  if (!code || code === "1") return null;
-  if (
-    code === "4" &&
-    /SAFETY CAR IN THIS LAP/i.test(
-      messages(state).find((m) => /SAFETY CAR/i.test(m.text))?.text ?? "",
-    )
-  )
-    return { label: "Safety Car Ending", tone: TRACK_STATUS["4"]!.tone };
-  return (
-    TRACK_STATUS[code] ?? {
-      label: state.TrackStatus?.Message ?? code,
-      tone: "bg-zinc-700",
-    }
-  );
-};
 
 export function remaining(state: Obj, utcNow: number): string {
   const left = clockLeft(state.ExtrapolatedClock, utcNow);
