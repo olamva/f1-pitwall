@@ -132,11 +132,13 @@ export const stick = (
     });
     stretch.set(last.id, Math.max(0, tall));
   });
-  const owner = owners(columns);
-  const lift = over.map((_, i) =>
-    Math.max(...over.filter((_, j) => owner[j] === owner[i])),
+  const lift = new Map(
+    [...moved].map(([id, s]) => [
+      id,
+      Math.min(...over.slice(s.col, s.col + s.span)),
+    ]),
   );
-  return { over: lift, sticky, stretch, push, ends: fit, spots: moved };
+  return { over, lift, sticky, stretch, push, ends: fit, spots: moved };
 };
 
 export const autoscroll = (

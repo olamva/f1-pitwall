@@ -125,7 +125,7 @@ export const Dashboard = ({
   };
   const { spots, ends } = place(columns, rows);
   const {
-    over,
+    lift,
     sticky,
     stretch,
     push,
@@ -461,7 +461,7 @@ export const Dashboard = ({
                 index={n}
                 col={col}
                 spot={spot}
-                lift={spot && sticky.has(spot.col) ? over[spot.col]! : null}
+                lift={spot && sticky.has(spot.col) ? lift.get(id)! : null}
                 tall={stretch.get(id) ?? null}
                 push={push.get(id)}
                 fixed={fixed.get(id) != null}
