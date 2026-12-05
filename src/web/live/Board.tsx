@@ -116,10 +116,10 @@ const Status = ({
 interface HeadingProps {
   info: Record<string, any> | undefined;
   part: string | null;
-  focus: boolean;
+  fullscreen: boolean;
 }
 
-const Heading = ({ info, part, focus }: HeadingProps) => {
+const Heading = ({ info, part, fullscreen }: HeadingProps) => {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const name = ref.current!;
@@ -144,7 +144,7 @@ const Heading = ({ info, part, focus }: HeadingProps) => {
   }, []);
   return (
     <h1
-      className={`font-f1 max-w-max min-w-0 grow-1000 basis-0 overflow-hidden text-xl font-bold whitespace-pre ${focus ? "max-md:hidden" : "max-md:max-w-none max-md:basis-full max-md:whitespace-normal"}`}
+      className={`font-f1 max-w-max min-w-0 grow-1000 basis-0 overflow-hidden text-xl font-bold whitespace-pre ${fullscreen ? "max-md:hidden" : "max-md:max-w-none max-md:basis-full max-md:whitespace-normal"}`}
     >
       <Flag country={info?.Meeting?.Country?.Name} />
       <span ref={ref}>
@@ -177,20 +177,28 @@ export const Board = ({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [focus, setFocus] = useState(() =>
-    new URLSearchParams(location.search).has("focus"),
+  const [fullscreen, setFullscreen] = useState(() =>
+    new URLSearchParams(location.search).has("fullscreen"),
   );
-  useEffect(() => setSearchParam("focus", focus ? "1" : null), [focus]);
+  useEffect(
+    () => setSearchParam("fullscreen", fullscreen ? "1" : null),
+    [fullscreen],
+  );
+  useEffect(() => {
+    const exit = () => document.fullscreenElement || setFullscreen(false);
+    document.addEventListener("fullscreenchange", exit);
+    return () => document.removeEventListener("fullscreenchange", exit);
+  }, []);
   const [bar, setBar] = useState(0);
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (!focus) return;
+    if (!fullscreen) return;
     const observer = new ResizeObserver(() =>
       setBar(row.current!.offsetHeight),
     );
     observer.observe(row.current!);
     return () => observer.disconnect();
-  }, [focus]);
+  }, [fullscreen]);
   const hideMap = useTokenHidden() && !!positionsNote;
   const state = feed.state as Record<string, any>;
   const timed = useMemo(() => cutGaps(towerRows(state), state), [state]);
@@ -241,9 +249,9 @@ export const Board = ({
   return (
     <div
       className="board space-y-4"
-      data-focus={focus || undefined}
+      data-fullscreen={fullscreen || undefined}
       style={
-        focus
+        fullscreen
           ? ({
               "--tile-top": `${bar}px`,
             } as CSSProperties)
@@ -252,10 +260,16 @@ export const Board = ({
     >
       <Status
         ref={row}
-        heading={<Heading info={state.SessionInfo} part={part} focus={focus} />}
+        heading={
+          <Heading
+            info={state.SessionInfo}
+            part={part}
+            fullscreen={fullscreen}
+          />
+        }
         lap={state.LapCount}
         part={
-          focus &&
+          fullscreen &&
           part && (
             <span className="font-f1 text-xl font-bold md:hidden">{part}</span>
           )
@@ -267,27 +281,32 @@ export const Board = ({
       >
         <Hint
           label={
-            focus
+            fullscreen
               ? "Show the full page"
               : "Show only timing, lap count, and flags"
           }
         >
           <button
             type="button"
-            aria-pressed={focus}
+            aria-pressed={fullscreen}
             onClick={() => {
-              flushSync(() => setFocus(!focus));
+              if (fullscreen) {
+                if (document.fullscreenElement) document.exitFullscreen();
+              } else {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+              }
+              flushSync(() => setFullscreen(!fullscreen));
               scrollTo(0, 0);
             }}
             className="glass-gear flex h-10.5 cursor-pointer items-center justify-center gap-2 px-4 text-sm max-sm:w-10.5 max-sm:px-0"
           >
-            {focus ? (
+            {fullscreen ? (
               <Minimize aria-hidden="true" className="size-5" />
             ) : (
               <Maximize aria-hidden="true" className="size-5" />
             )}
             <span className="[text-box:trim-both_cap_alphabetic] max-sm:sr-only">
-              {focus ? "Exit focus" : "Focus"}
+              {fullscreen ? "Exit fullscreen" : "Fullscreen"}
             </span>
           </button>
         </Hint>
