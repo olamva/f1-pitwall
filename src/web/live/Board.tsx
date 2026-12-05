@@ -21,7 +21,6 @@ import { fastestLap } from "../compare.ts";
 import { Flag } from "../Flag.tsx";
 import { setSearchParam } from "../path.ts";
 import { useTokenHidden } from "../tokenHidden.ts";
-import { cutGaps } from "./knockout.ts";
 import { useProjected } from "./liveLap.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { contested, standings } from "./prediction.ts";
@@ -213,7 +212,7 @@ export const Board = ({
   }, [fullscreen]);
   const hideMap = useTokenHidden() && !!positionsNote;
   const state = feed.state as Record<string, any>;
-  const timed = useMemo(() => cutGaps(towerRows(state), state), [state]);
+  const timed = useMemo(() => towerRows(state), [state]);
   const bests = useMemo(() => sessionBests(state, timed), [state, timed]);
   const pbs = Object.fromEntries(
     timed.flatMap((r) => {
