@@ -17,13 +17,16 @@ const CODES: Record<Size, string> = {
   display: "x",
 };
 
+const PINS: Record<string, string> = { true: "+", false: "-" };
+const PINNED: Record<string, boolean> = { "+": true, "-": false };
+
 export const encode = (layouts: Layouts) =>
   SIZES.filter((s) => layouts[s])
     .map(
       (s) =>
         `${CODES[s]}=${layouts[s]!.map(
           (c) =>
-            `${c.w}:${c.tiles.map((t) => (t.h === null ? t.id : `${t.id}.${t.h}`)).join(",")}`,
+            `${c.w}:${c.tiles.map((t) => `${t.h === null ? t.id : `${t.id}.${t.h}`}${PINS[`${t.pin}`] ?? ""}`).join(",")}`,
         ).join("|")}`,
     )
     .join(";");
@@ -42,8 +45,12 @@ const parse = (text: string): Layouts =>
             return {
               w: Number(w),
               tiles: tiles.split(",").map((t) => {
-                const [id, h] = t.split(".");
-                return { id, h: h === undefined ? null : Number(h) };
+                const pin = PINNED[t.at(-1)!];
+                const [id, h] = t
+                  .slice(0, pin === undefined ? undefined : -1)
+                  .split(".");
+                const tile = { id, h: h === undefined ? null : Number(h) };
+                return pin === undefined ? tile : { ...tile, pin };
               }),
             };
           }),

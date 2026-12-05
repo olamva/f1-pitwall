@@ -33,8 +33,11 @@ test("a shared layout string keeps its format in both directions", () => {
   assert.equal(encode(layouts), shared);
 });
 
-test("a shared layout string keeps a widget that spans neighbour columns", () => {
-  const text = "d=4:tower|4:control,map.40|4:weather,map.40";
+test("a shared layout string keeps spans and pins", () => {
+  const text = "d=4:tower+|4:control,map.40-|4:weather,map.40-";
+  assert.deepEqual(decode(text)!.desktop![0]!.tiles, [
+    { id: "tower", h: null, pin: true },
+  ]);
   assert.equal(encode(decode(text)!), text);
 });
 

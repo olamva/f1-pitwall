@@ -19,6 +19,7 @@ import { useSize } from "./useSize.ts";
 import { floor, pin, settle, useSlide } from "./useSlide.ts";
 import {
   add,
+  anchor,
   aim,
   autoscroll,
   drop,
@@ -461,7 +462,7 @@ export const Dashboard = ({
                 index={n}
                 col={col}
                 spot={spot}
-                lift={spot && sticky.has(spot.col) ? lift.get(id)! : null}
+                lift={lift.get(id) ?? null}
                 tall={stretch.get(id) ?? null}
                 push={push.get(id)}
                 fixed={fixed.get(id) != null}
@@ -488,6 +489,7 @@ export const Dashboard = ({
                 }
                 edges={editing && !active && spot ? edges(saved, id) : []}
                 onEdge={(edge, e) => spread(id, edge, e)}
+                onPin={() => setSaved(anchor(saved, id, !spot?.pinned))}
               />,
             ];
           })}
