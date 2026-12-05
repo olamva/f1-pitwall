@@ -1,11 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUp, Timer, Zap } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  FAVOURITE_CODE,
-  FAVOURITE_ROW,
-  useFavourite,
-  useTeamRow,
-} from "../favourite.ts";
+import { FAVOURITE_CODE, useFavourite, useTeamRow } from "../favourite.ts";
 import { Tabs } from "../Tabs.tsx";
 import { TeamLogo } from "../TeamLogo.tsx";
 import type { Rejoin } from "./rejoin.ts";
@@ -301,6 +296,7 @@ interface TowerRowProps {
   fit: Fit;
   lapOwner: boolean;
   selected: boolean;
+  favourite: boolean;
   tint: string;
   relative: boolean;
   hide: string;
@@ -318,6 +314,7 @@ const TowerRow = ({
   fit,
   lapOwner,
   selected,
+  favourite,
   tint,
   relative,
   hide,
@@ -329,7 +326,7 @@ const TowerRow = ({
 }: TowerRowProps) => {
   const pad = fit.wide ? "px-2" : "px-1";
   const gap = row.position === 1 && race && !relative ? "Leader" : row.gap;
-  const red = tint === FAVOURITE_ROW ? FAVOURITE_CODE : "";
+  const red = favourite ? FAVOURITE_CODE : "";
   return (
     <tr
       ref={bind}
@@ -439,7 +436,7 @@ export const TimingTower = ({
         ref={table}
         className={`tabular w-full grow font-mono ${fit.wide ? "text-sm" : "text-xs"}`}
       >
-        <TowerHead race={race} cut={cut} fit={fit} tyres={tyres}>
+        <TowerHead race={race} fit={fit} tyres={tyres}>
           {bestRow && (
             <BestRow
               bests={bests}
@@ -461,7 +458,14 @@ export const TimingTower = ({
               fit={fit}
               lapOwner={bests.lap?.number === r.number}
               selected={selected.has(r.number)}
-              tint={r.tla === favourite?.code ? FAVOURITE_ROW : teamRow(r.team)}
+              favourite={r.tla === favourite?.code}
+              tint={
+                r.tla !== favourite?.code
+                  ? teamRow(r.team)
+                  : selected.size
+                    ? ""
+                    : "bg-zinc-700/70"
+              }
               relative={relative !== rows}
               hide={hide}
               scale={scale}
