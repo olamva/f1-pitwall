@@ -37,7 +37,8 @@ const drag = (dialog: HTMLDialogElement) => {
   let last = { y: 0, at: 0 };
   const down = (event: TouchEvent) => {
     const y = event.touches[0].clientY;
-    start = event.touches.length === 1 && dialog.scrollTop <= 0 ? y : null;
+    const top = dialog.firstElementChild!.scrollTop;
+    start = event.touches.length === 1 && top <= 0 ? y : null;
     dy = speed = 0;
     last = { y, at: event.timeStamp };
   };
@@ -108,9 +109,9 @@ export const Sheet = ({
       ref={sheet}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && dismiss(e.currentTarget)}
-      className={`glass-sheet fixed inset-x-0 bottom-2 mx-auto max-h-[85dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-[2.5rem] text-zinc-100 max-sm:top-auto sm:top-0 sm:bottom-0 sm:my-auto sm:rounded-4xl ${className}`}
+      className={`glass-sheet fixed inset-x-0 bottom-2 mx-auto max-h-[85dvh] w-[calc(100%-1rem)] flex-col overflow-hidden rounded-[2.5rem] text-zinc-100 open:flex max-sm:top-auto sm:top-0 sm:bottom-0 sm:my-auto sm:rounded-4xl ${className}`}
     >
-      <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-0 space-y-4 overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
           <h2 className="font-f1 grow text-lg font-bold">{title}</h2>
           {actions}

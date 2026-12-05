@@ -76,26 +76,12 @@ const lifted = (columns: Column[]) => {
   );
 };
 
-test("a spanning widget at the top is pinned, and a taller column scrolls under it, except in customize mode", () => {
-  const columns = [col(6, "a", "b"), col(6, "a", "tower")];
-  const fitted = lifted(columns);
-  const tall = 120 * 8 - 16 - 601;
+test("a spanning widget at the top is pinned, and a taller column scrolls under it", () => {
+  const fitted = lifted([col(6, "a", "b"), col(6, "a", "tower")]);
   assert.equal(fitted.spots.get("a")!.pinned, true);
   assert.equal(fitted.lift.get("a"), 0);
   assert.equal(fitted.lift.get("b"), 0);
-  assert.equal(fitted.lift.get("tower"), tall);
-  const { spots, ends } = place(columns, height);
-  const editing = stick(
-    columns,
-    spots,
-    ends,
-    600,
-    () => "content",
-    () => 40,
-    true,
-  );
-  assert.equal(editing.lift.get("a"), tall);
-  assert.equal(editing.lift.get("b"), 20 * 8);
+  assert.equal(fitted.lift.get("tower"), 120 * 8 - 16 - 601);
 });
 
 test("a span below other widgets lifts with its tallest column, and the widgets below it never slide under it", () => {
@@ -108,8 +94,11 @@ test("a span below other widgets lifts with its tallest column, and the widgets 
   assert.equal(fitted.lift.get("tower"), tall);
 });
 
+const pin = (columns: Column[], id: string, on = true) =>
+  anchor(columns, lifted(columns).spots, id, on);
+
 test("pinning moves a widget to the top of its column and keeps it there, also in one column, and a tall pinned widget lifts only to show its bottom", () => {
-  const pinned = tidy(anchor([col(12, "tower", "b")], "b", true));
+  const pinned = tidy(pin([col(12, "tower", "b")], "b"));
   assert.deepEqual(pinned, [
     {
       w: 12,
@@ -118,13 +107,36 @@ test("pinning moves a widget to the top of its column and keeps it there, also i
   ]);
   const fitted = lifted(pinned);
   assert.deepEqual([...fitted.lift], [["b", 0]]);
-  const tall = lifted(anchor([col(12, "b", "tower")], "tower", true));
+  const tall = lifted(pin([col(12, "b", "tower")], "tower"));
   assert.equal(tall.lift.get("tower"), 100 * 8 - 16 - 601);
   const top = [col(6, "a", "b"), col(6, "a", "tower")];
-  assert.equal(
-    lifted(anchor(top, "a", false)).spots.get("a")!.pinned,
-    undefined,
+  assert.equal(lifted(pin(top, "a", false)).spots.get("a")!.pinned, undefined);
+});
+
+test("pinning puts a widget below the widgets that are already pinned in its column", () => {
+  assert.deepEqual(ids(pin(pin([col(12, "a", "b", "c")], "c"), "b")), [
+    ["c", "b", "a"],
+  ]);
+  assert.deepEqual(ids(pin([col(6, "a", "b"), col(6, "a", "c")], "c")), [
+    ["a", "b"],
+    ["a", "c"],
+  ]);
+});
+
+test("a fill widget below a shrink widget takes the cut in a column taller than the screen", () => {
+  const columns = [col(7, "c"), col(5, "a", "tower")];
+  const { spots, ends } = place(columns, height);
+  const fitted = stick(
+    columns,
+    spots,
+    ends,
+    600,
+    (id) => (id === "a" ? "shrink" : "fill"),
+    (id) => height(id) * 8 - 16,
   );
+  assert.equal(fitted.stretch.get("tower"), 600 - 20 * 8);
+  assert.equal(fitted.spots.get("a")!.height, 20);
+  assert.equal(fitted.over[1], 0);
 });
 
 test("an automatic widget above a span grows down to the span, and a widget with a set height keeps the gap", () => {

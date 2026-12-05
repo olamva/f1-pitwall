@@ -846,16 +846,16 @@ select.glass-control {
 
 @keyframes jiggle {
   from {
-    rotate: -0.02rad;
+    rotate: -0.008rad;
   }
   to {
-    rotate: 0.02rad;
+    rotate: 0.008rad;
   }
 }
 
 @keyframes jiggle-bounce {
   from {
-    translate: 0 2px;
+    translate: 0 1px;
   }
   to {
     translate: 0 0;

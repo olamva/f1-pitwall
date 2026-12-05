@@ -1,15 +1,13 @@
 import { Hint } from "../Hint.tsx";
 import {
   Check,
-  ClipboardPaste,
-  Copy,
+  Ellipsis,
   Eye,
   EyeOff,
   Laptop,
   LayoutDashboard,
   Monitor,
   Plus,
-  RotateCcw,
   Smartphone,
   Tablet,
   Undo2,
@@ -29,7 +27,7 @@ import { dismiss, Sheet } from "../Sheet.tsx";
 import { Tabs } from "../Tabs.tsx";
 import type { Size } from "./layout.ts";
 import { sampleTiles } from "./sample.tsx";
-import { copyLayouts, pasteLayouts } from "./useLayout.ts";
+import { LayoutSheet } from "./LayoutSheet.tsx";
 import { WIDGETS, type WidgetId } from "./widgets.ts";
 
 const Landscape = ((props: LucideProps) => (
@@ -68,7 +66,6 @@ interface WidgetSheetProps {
   open: boolean;
   missing: WidgetId[];
   onAdd: (id: WidgetId) => void;
-  onReset: () => void;
   onClose: () => void;
 }
 
@@ -77,99 +74,39 @@ const WidgetSheet = ({
   open,
   missing,
   onAdd,
-  onReset,
   onClose,
-}: WidgetSheetProps) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Sheet
-      sheet={sheet}
-      title="Widgets"
-      className="max-w-3xl"
-      onClose={() => {
-        setCopied(false);
-        onClose();
-      }}
-      actions={
-        <button
-          type="button"
-          onClick={() => {
-            if (!confirm("Reset the layout for this screen size?")) return;
-            onReset();
-            dismiss(sheet.current!);
-          }}
-          className="glass-gear flex h-11 cursor-pointer items-center gap-1.5 px-4 text-sm font-semibold whitespace-nowrap"
-        >
-          <RotateCcw aria-hidden="true" className="size-4" />
-          Reset to default
-        </button>
-      }
-    >
-      {missing.length ? (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {missing.map((id) => (
-            <li key={id}>
-              <button
-                type="button"
-                onClick={() => {
-                  onAdd(id);
-                  dismiss(sheet.current!);
-                }}
-                className="group w-full cursor-pointer space-y-2 text-left"
-              >
-                <span className="block transition-transform group-active:scale-95">
-                  <Preview>{open && sampleTiles()[id]()}</Preview>
+}: WidgetSheetProps) => (
+  <Sheet sheet={sheet} title="Widgets" className="max-w-3xl" onClose={onClose}>
+    {missing.length ? (
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {missing.map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              onClick={() => {
+                onAdd(id);
+                dismiss(sheet.current!);
+              }}
+              className="group w-full cursor-pointer space-y-2 text-left"
+            >
+              <span className="block transition-transform group-active:scale-95">
+                <Preview>{open && sampleTiles()[id]()}</Preview>
+              </span>
+              <span className="block px-1">
+                <span className="block font-semibold">{WIDGETS[id].title}</span>
+                <span className="block text-xs text-zinc-400">
+                  {WIDGETS[id].about}
                 </span>
-                <span className="block px-1">
-                  <span className="block font-semibold">
-                    {WIDGETS[id].title}
-                  </span>
-                  <span className="block text-xs text-zinc-400">
-                    {WIDGETS[id].about}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-zinc-400">All widgets have been added.</p>
-      )}
-      <div className="grid grid-cols-2 gap-2 pt-4 sm:flex sm:justify-end">
-        <button
-          type="button"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(copyLayouts())
-              .then(() => setCopied(true))
-          }
-          className="glass-gear flex h-11 cursor-pointer items-center justify-center gap-1.5 px-4 text-sm font-semibold whitespace-nowrap"
-        >
-          {copied ? (
-            <Check aria-hidden="true" className="size-4" />
-          ) : (
-            <Copy aria-hidden="true" className="size-4" />
-          )}
-          {copied ? "Copied" : "Copy layout"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const text = prompt("Paste a layout");
-            if (text === null) return;
-            if (!pasteLayouts(text))
-              return alert("That is not a valid layout.");
-            dismiss(sheet.current!);
-          }}
-          className="glass-gear flex h-11 cursor-pointer items-center justify-center gap-1.5 px-4 text-sm font-semibold whitespace-nowrap"
-        >
-          <ClipboardPaste aria-hidden="true" className="size-4" />
-          Paste layout
-        </button>
-      </div>
-    </Sheet>
-  );
-};
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-sm text-zinc-400">All widgets have been added.</p>
+    )}
+  </Sheet>
+);
 
 export const EditBar = ({
   editing,
@@ -186,6 +123,7 @@ export const EditBar = ({
   onDone,
 }: EditBarProps) => {
   const sheet = useRef<HTMLDialogElement>(null);
+  const layoutSheet = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const width = useRef(0);
   const [open, setOpen] = useState(false);
@@ -251,6 +189,16 @@ export const EditBar = ({
           className="glass-gear grid size-10.5 cursor-pointer place-items-center"
         >
           <Plus aria-hidden="true" className="size-5" />
+        </button>
+      </Hint>
+      <Hint label="Copy, paste, or reset the layout" className="shrink-0">
+        <button
+          type="button"
+          aria-label="Layout"
+          onClick={() => layoutSheet.current!.showModal()}
+          className="glass-gear grid size-10.5 cursor-pointer place-items-center"
+        >
+          <Ellipsis aria-hidden="true" className="size-5" />
         </button>
       </Hint>
       {hideOff !== undefined && (
@@ -360,9 +308,9 @@ export const EditBar = ({
         open={open}
         missing={missing}
         onAdd={onAdd}
-        onReset={onReset}
         onClose={() => setOpen(false)}
       />
+      <LayoutSheet sheet={layoutSheet} onReset={onReset} />
     </>
   );
 };

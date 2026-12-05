@@ -134,7 +134,7 @@ export const Dashboard = ({
     push,
     ends: fit,
     spots: placed,
-  } = stick(columns, spots, ends, avail, height, pixels, editing);
+  } = stick(columns, spots, ends, avail, height, pixels);
   frozen.current = stretch;
   const natural = (id: string) => {
     const shown = contents.current.get(id)!;
@@ -489,7 +489,7 @@ export const Dashboard = ({
                 }
                 edges={editing && !active && spot ? edges(saved, id) : []}
                 onEdge={(edge, e) => spread(id, edge, e)}
-                onPin={() => setSaved(anchor(saved, id, !spot?.pinned))}
+                onPin={() => setSaved(anchor(saved, placed, id, !spot?.pinned))}
               />,
             ];
           })}
