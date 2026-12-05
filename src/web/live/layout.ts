@@ -124,7 +124,6 @@ export const stick = (
   avail: number,
   kind: (id: string) => string,
   px: (id: string) => number,
-  still = false,
 ) => {
   const past = (end: number) => Math.max(0, end * ROW - GAP - avail - 1);
   const over = ends.map(past);
@@ -135,26 +134,22 @@ export const stick = (
   const moved = new Map(spots);
   sticky.forEach((i) => {
     const tiles = columns[i]!.tiles.filter((t) => spots.has(t.id));
-    const want = over[i] ? "shrink" : "fill";
     const wide = (t: Tile) => spots.get(t.id)!.span > 1;
-    const at = tiles.findLastIndex(
-      (t) => t.h === null && kind(t.id) === want && !wide(t),
-    );
+    const pick = (want: string) =>
+      tiles.findLastIndex(
+        (t) => t.h === null && kind(t.id) === want && !wide(t),
+      );
+    const [grow, squeeze] = [pick("fill"), pick("shrink")];
+    const at = !over[i] ? grow : squeeze < 0 ? -1 : Math.max(squeeze, grow);
     const last = tiles[at];
     const after = tiles.slice(at + 1).reverse();
     if (!last || after.some(wide)) return;
     const spot = spots.get(last.id)!;
     const prev = tiles[at - 1];
-    const slack =
-      over[i] && prev
-        ? Math.max(
-            0,
-            Math.min(
-              ROW - 1,
-              spots.get(prev.id)!.height * ROW - px(prev.id) - GAP,
-            ),
-          )
-        : 0;
+    const room = prev
+      ? spots.get(prev.id)!.height * ROW - px(prev.id) - GAP
+      : 0;
+    const slack = over[i] ? Math.max(0, Math.min(ROW - 1, room)) : 0;
     const tall =
       avail -
       spot.top * ROW +
@@ -183,9 +178,9 @@ export const stick = (
   moved.forEach((s, id) => {
     if (s.grown) stretch.set(id, s.height * ROW - GAP);
   });
-  const lift = lifts(columns, moved, over, still ? null : past);
+  const lift = lifts(columns, moved, over, past);
   moved.forEach((s, id) => {
-    if (!sticky.has(s.col) && (still || !s.pinned)) lift.delete(id);
+    if (!sticky.has(s.col) && !s.pinned) lift.delete(id);
   });
   return { over, lift, sticky, stretch, push, ends: fit, spots: moved };
 };
@@ -194,7 +189,7 @@ const lifts = (
   columns: Column[],
   spots: Map<string, Spot>,
   over: number[],
-  past: ((end: number) => number) | null,
+  past: (end: number) => number,
 ) => {
   const lift = new Map<string, number>();
   columns.forEach((c, i) => {
@@ -202,7 +197,7 @@ const lifts = (
     c.tiles.forEach(({ id }) => {
       const s = spots.get(id);
       if (!s) return;
-      if (s.pinned && past) return lift.set(id, past(s.top + s.height));
+      if (s.pinned) return lift.set(id, past(s.top + s.height));
       if (s.span === 1) return lift.set(id, Math.max(over[i]!, cap));
       const l = Math.max(...over.slice(s.col, s.col + s.span));
       lift.set(id, l);
@@ -211,7 +206,7 @@ const lifts = (
     let floor = 0;
     c.tiles.toReversed().forEach(({ id }) => {
       const s = spots.get(id);
-      if (!s || (s.pinned && past)) return;
+      if (!s || s.pinned) return;
       if (s.span > 1) floor = lift.get(id)!;
       else lift.set(id, Math.max(lift.get(id)!, floor));
     });
@@ -439,13 +434,18 @@ export const widen = (
   );
 };
 
-export const anchor = (columns: Column[], id: string, on: boolean) =>
+export const anchor = (
+  columns: Column[],
+  spots: Map<string, Spot>,
+  id: string,
+  on: boolean,
+) =>
   columns.map((c) => {
-    const t = c.tiles.find((u) => u.id === id);
-    if (!t) return c;
-    const rest = c.tiles.filter((u) => u.id !== id);
-    const at = on ? 0 : c.tiles.indexOf(t);
-    return { ...c, tiles: rest.toSpliced(at, 0, { ...t, pin: on }) };
+    const at = c.tiles.findIndex((u) => u.id === id);
+    const rest = c.tiles.toSpliced(at, 1);
+    const top = rest.filter((u) => spots.get(u.id)?.pinned).length;
+    const tile = { ...c.tiles[at]!, pin: on };
+    return at < 0 ? c : { ...c, tiles: rest.toSpliced(on ? top : at, 0, tile) };
   });
 
 export const resize = (columns: Column[], id: string, h: number | null) =>

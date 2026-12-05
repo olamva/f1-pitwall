@@ -78,7 +78,7 @@ const PinButton = ({
     aria-pressed={pinned}
     onPointerDown={(e) => e.stopPropagation()}
     onClick={onPin}
-    className={`absolute -top-2.5 -right-2.5 grid size-7 cursor-pointer place-items-center rounded-full text-white shadow-md transition-opacity after:absolute after:-inset-2.5 focus-visible:opacity-100 ${pinned ? "bg-[#e10600]" : "light:bg-zinc-400 bg-zinc-500 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"}`}
+    className={`absolute -top-2.5 -right-2.5 z-20 grid size-7 cursor-pointer place-items-center rounded-full text-white shadow-md transition-opacity after:absolute after:-inset-2.5 focus-visible:opacity-100 ${pinned ? "bg-[#e10600]" : "light:bg-zinc-400 bg-zinc-500 opacity-0 group-hover/tile:opacity-100 pointer-coarse:opacity-100"}`}
   >
     <Pin aria-hidden="true" className="size-4" strokeWidth={2.5} />
   </button>
@@ -112,7 +112,7 @@ export const Tile = ({
     ref={cell}
     onPointerDown={(e) => !editing && onPress("move", e)}
     data-held={held}
-    className={`min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${layer(spot, editing)}`}
+    className={`group/tile min-w-0 has-[.map-fullscreen]:z-50 data-[held=true]:z-30 ${layer(spot, editing)}`}
     style={{
       ...place(col, spot, lift, fixed, push ?? 0),
     }}
@@ -153,36 +153,19 @@ export const Tile = ({
       {editing && (
         <div
           onPointerDown={(e) => onPress("move", e)}
-          className={`group absolute inset-0 z-10 rounded-xl ${moving ? "cursor-grabbing" : "cursor-grab"}`}
-        >
-          <PinButton id={id} pinned={!!spot?.pinned} onPin={onPin} />
-          <button
-            type="button"
-            aria-label={`Remove ${WIDGETS[id].title}`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={onRemove}
-            className="light:bg-zinc-400 absolute -top-2.5 -left-2.5 grid size-7 cursor-pointer place-items-center rounded-full bg-zinc-500 text-white shadow-md after:absolute after:-inset-2.5"
-          >
-            <Minus aria-hidden="true" className="size-4" strokeWidth={3} />
-          </button>
-        </div>
+          className={`absolute inset-0 z-10 rounded-xl ${moving ? "cursor-grabbing" : "cursor-grab"}`}
+        />
       )}
-      {edges.map((edge) => (
-        <Hint
-          key={edge}
-          label="Drag to span columns"
-          className={`absolute top-1/2 z-20 h-16 w-6 -translate-y-1/2 ${edge === "left" ? "left-0" : "right-0"}`}
-        >
-          <span
-            role="presentation"
-            onPointerDown={(e) => onEdge(edge, e)}
-            className="absolute inset-0 grid cursor-ew-resize touch-none place-items-center"
-          >
-            <span className="light:bg-zinc-400 h-10 w-[5px] rounded-full bg-zinc-500 drop-shadow" />
-          </span>
-        </Hint>
-      ))}
     </div>
+    <Controls
+      id={id}
+      shown={editing && !moving}
+      spot={spot}
+      edges={edges}
+      onEdge={onEdge}
+      onPin={onPin}
+      onRemove={onRemove}
+    />
     <Split onSplit={onSplit} />
     <Handle
       id={id}
@@ -192,6 +175,51 @@ export const Tile = ({
       onAuto={onAuto}
     />
   </div>
+);
+
+const Controls = ({
+  id,
+  shown,
+  spot,
+  edges,
+  onEdge,
+  onPin,
+  onRemove,
+}: Pick<
+  TileProps,
+  "id" | "spot" | "edges" | "onEdge" | "onPin" | "onRemove"
+> & { shown: boolean }) => (
+  <>
+    {edges.map((edge) => (
+      <Hint
+        key={edge}
+        label="Drag to span columns"
+        className={`absolute top-[calc(50%-8px)] z-20 h-16 w-6 -translate-y-1/2 ${edge === "left" ? "left-0" : "right-0"}`}
+      >
+        <span
+          role="presentation"
+          onPointerDown={(e) => onEdge(edge, e)}
+          className="absolute inset-0 grid cursor-ew-resize touch-none place-items-center"
+        >
+          <span className="light:bg-zinc-400 h-10 w-[5px] rounded-full bg-zinc-500 drop-shadow" />
+        </span>
+      </Hint>
+    ))}
+    {shown && (
+      <>
+        <PinButton id={id} pinned={!!spot?.pinned} onPin={onPin} />
+        <button
+          type="button"
+          aria-label={`Remove ${WIDGETS[id].title}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={onRemove}
+          className="light:bg-zinc-400 absolute -top-2.5 -left-2.5 z-20 grid size-7 cursor-pointer place-items-center rounded-full bg-zinc-500 text-white shadow-md after:absolute after:-inset-2.5"
+        >
+          <Minus aria-hidden="true" className="size-4" strokeWidth={3} />
+        </button>
+      </>
+    )}
+  </>
 );
 
 const Split = ({ onSplit }: Pick<TileProps, "onSplit">) =>
