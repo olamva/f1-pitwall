@@ -161,7 +161,7 @@ const Sectors = ({ sectors, qualifying, wide }: SectorsProps) => (
           className={`flex flex-col gap-0.5 ${wide ? (qualifying ? "min-w-17" : "min-w-5") : "w-5 min-w-5"}`}
         >
           <span
-            className={`${qualifying ? "h-3.5 text-center text-[10px] leading-3.5 font-semibold" : "h-2"} ${BAR[s.mark]} ${s.mark === "none" ? "text-zinc-50" : "text-black"}`}
+            className={`${qualifying ? "h-5 text-center text-sm leading-5 font-semibold" : "h-2"} ${BAR[s.mark]} ${s.mark === "none" ? "text-zinc-50" : "text-black"}`}
           >
             {qualifying && wide && s.value}
           </span>

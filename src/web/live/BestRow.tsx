@@ -9,7 +9,7 @@ const BestValue = ({
   align: string;
 }) =>
   best ? (
-    <span className={`flex flex-col leading-4 font-semibold ${align}`}>
+    <span className={`flex flex-col text-sm leading-5 font-semibold ${align}`}>
       <span style={{ color: ink(best.color) }}>{best.tla}</span>
       <span className="text-purple">{best.value}</span>
     </span>
@@ -49,7 +49,7 @@ export const BestRow = ({
         {bests.sectors.map((best, i) => (
           <span
             key={i}
-            className={`relative flex flex-col text-[10px] ${qualifying ? "min-w-17" : ""}`}
+            className={`relative flex flex-col ${qualifying ? "min-w-17" : ""}`}
           >
             <span className="invisible flex gap-px">
               {Array.from({ length: widths[i] ?? 0 }, (_, j) => (
