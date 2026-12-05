@@ -41,34 +41,42 @@ export const MAX_COLUMNS: Record<Size, number> = {
   display: 6,
 };
 
-const owners = (columns: Column[]) => {
-  let [owner, end] = [0, 0];
-  return columns.map((c, i) => {
-    if (i >= end) [owner, end] = [i, i + (c.tiles[0]?.span ?? 1)];
-    return owner;
-  });
-};
-
-const across = (owner: number[], col: number) =>
-  Math.max(1, owner.lastIndexOf(col) - col + 1);
+const homes = (columns: Column[], id: string) =>
+  columns.flatMap((c, i) => (c.tiles.some((t) => t.id === id) ? [i] : []));
 
 export const place = (columns: Column[], height: (id: string) => number) => {
-  const owner = owners(columns);
-  const spots = new Map<string, Spot>();
-  const ends = columns.map((c, col) =>
-    c.tiles.reduce(
-      (top, t, k) => {
-        const h = height(t.id);
-        if (!h) return top;
-        const span = k ? 1 : across(owner, col);
-        spots.set(t.id, { col, top, height: h, span });
-        return top + h;
-      },
-      owner[col] === col
-        ? 0
-        : (spots.get(columns[owner[col]!]!.tiles[0]!.id)?.height ?? 0),
-    ),
+  const where = new Map<string, number[]>();
+  columns.forEach((c, i) =>
+    c.tiles.forEach((t) => where.set(t.id, [...(where.get(t.id) ?? []), i])),
   );
+  const spots = new Map<string, Spot>();
+  const ends = columns.map(() => 0);
+  const next = columns.map(() => 0);
+  const head = (c: number) => columns[c]!.tiles[next[c]!]?.id;
+  const ready = (c: number) =>
+    !!head(c) && where.get(head(c)!)!.every((k) => head(k) === head(c));
+  const busy = () => columns.findIndex((_, k) => head(k));
+  for (let c = busy(); c >= 0; c = busy()) {
+    const go = columns.findIndex((_, k) => ready(k));
+    const id = head(go < 0 ? c : go)!;
+    const cols = where.get(id)!;
+    if (go < 0) {
+      where.set(
+        id,
+        cols.filter((k) => k !== c),
+      );
+      next[c]!++;
+      continue;
+    }
+    const h = height(id);
+    const top = Math.max(...cols.map((k) => ends[k]!));
+    const span = cols.at(-1)! - cols[0]! + 1;
+    if (h) spots.set(id, { col: cols[0]!, top, height: h, span });
+    cols.forEach((k) => {
+      if (h) ends[k] = top + h;
+      next[k]!++;
+    });
+  }
   return { spots, ends };
 };
 
@@ -89,12 +97,13 @@ export const stick = (
   sticky.forEach((i) => {
     const tiles = columns[i]!.tiles.filter((t) => spots.has(t.id));
     const want = over[i] ? "shrink" : "fill";
+    const wide = (t: Tile) => spots.get(t.id)!.span > 1;
     const at = tiles.findLastIndex(
-      (t) => t.h === null && kind(t.id) === want && spots.get(t.id)!.span === 1,
+      (t) => t.h === null && kind(t.id) === want && !wide(t),
     );
     const last = tiles[at];
-    if (!last) return;
     const after = tiles.slice(at + 1).reverse();
+    if (!last || after.some(wide)) return;
     const spot = spots.get(last.id)!;
     const prev = tiles[at - 1];
     const slack =
@@ -212,58 +221,93 @@ export const drop = (
   );
 };
 
-export const tidy = (columns: Column[]) => {
-  const covered = owners(columns);
-  const kept = columns.filter((c, i) => c.tiles.length || covered[i] !== i);
-  const owner = owners(kept);
-  return kept.map((c, i) => ({
-    ...c,
-    tiles: c.tiles.map(({ id, h }, k) => {
-      const span = k ? 1 : across(owner, i);
-      return span > 1 ? { id, h, span } : { id, h };
-    }),
-  }));
-};
+const unfold = (columns: Column[]) =>
+  columns.map((c, i) =>
+    columns
+      .slice(0, i)
+      .flatMap((p, k) =>
+        p.tiles[0] && (p.tiles[0].span ?? 1) > i - k ? [p.tiles[0]] : [],
+      )
+      .concat(c.tiles),
+  );
 
-const reach = (columns: Column[], id: string) => {
-  const col = columns.findIndex((c) => c.tiles[0]?.id === id);
-  const owner = owners(columns);
-  if (col < 0 || owner[col] !== col) return null;
-  const last = owner.lastIndexOf(col);
-  let [min, max] = [col, last];
-  while (min > 0 && owner[min - 1] === min - 1) min--;
-  while (owner.lastIndexOf(max + 1) === max + 1) max++;
-  return { col, last, min, max };
+export const tidy = (columns: Column[]) => {
+  const last = new Map<string, number>();
+  const h = new Map<string, number | null>();
+  let prev: string[] = [];
+  return unfold(columns)
+    .map((tiles, i) => {
+      let after = -1;
+      const ids = tiles.flatMap((t) => {
+        const seen = last.get(t.id);
+        const at = prev.indexOf(t.id);
+        if (seen !== undefined && (seen !== i - 1 || at <= after)) return [];
+        if (seen === undefined) h.set(t.id, t.h);
+        after = Math.max(after, at);
+        last.set(t.id, i);
+        return [t.id];
+      });
+      prev = ids;
+      return {
+        ...columns[i]!,
+        tiles: ids.map((id) => ({ id, h: h.get(id)! })),
+      };
+    })
+    .filter((c) => c.tiles.length);
 };
 
 export const edges = (columns: Column[], id: string) => {
-  const r = reach(columns, id);
+  const cols = homes(columns, id);
+  const [i, j] = [cols[0]!, cols.at(-1)!];
   return (["left", "right"] as const).filter(
-    (e) => r && (e === "left" ? r.min < r.last : r.max > r.col),
+    (e) =>
+      cols.length && (j > i || (e === "left" ? i > 0 : j < columns.length - 1)),
   );
 };
 
 export const extend = (
   columns: Column[],
+  spots: Map<string, Spot>,
   width: number,
   id: string,
   edge: Edge,
   x: number,
 ) => {
-  const r = reach(columns, id)!;
+  const cols = homes(columns, id);
+  const [i, j] = [cols[0]!, cols.at(-1)!];
   const spans = bounds(columns, width);
-  const nearest = (from: number, to: number, at: (j: number) => number) =>
+  const nearest = (from: number, to: number, at: (k: number) => number) =>
     Array.from({ length: to - from + 1 }, (_, k) => from + k).reduce((a, b) =>
       Math.abs(x - at(b)) < Math.abs(x - at(a)) ? b : a,
     );
   const [from, to] =
     edge === "left"
-      ? [nearest(r.min, r.last, (j) => spans[j]!.left), r.last]
-      : [r.col, nearest(r.col, r.max, (j) => spans[j]!.left + spans[j]!.width)];
-  const tile = { ...columns[r.col]!.tiles[0]!, span: to - from + 1 };
-  return without(columns, id).map((c, i) =>
-    i === from ? { ...c, tiles: [tile, ...c.tiles] } : c,
-  );
+      ? [nearest(0, j, (k) => spans[k]!.left), j]
+      : [
+          i,
+          nearest(
+            i,
+            columns.length - 1,
+            (k) => spans[k]!.left + spans[k]!.width,
+          ),
+        ];
+  const tile = columns[i]!.tiles.find((t) => t.id === id)!;
+  const top = spots.get(id)?.top ?? 0;
+  const below = (t: Tile) => {
+    const s = spots.get(t.id);
+    return !!s && s.top + s.height / 2 >= top;
+  };
+  return columns.map((c, k) => {
+    const has = cols.includes(k);
+    if (k < from || k > to)
+      return has ? { ...c, tiles: c.tiles.filter((t) => t.id !== id) } : c;
+    if (has) return c;
+    const at = c.tiles.findIndex(below);
+    return {
+      ...c,
+      tiles: c.tiles.toSpliced(at < 0 ? c.tiles.length : at, 0, tile),
+    };
+  });
 };
 
 export const remove = (columns: Column[], id: string) =>
@@ -345,10 +389,10 @@ export const pairs = (
       return ids
         .slice(1)
         .map((next, i) => [ids[i]!, next] as const)
-        .filter(
-          (pair) =>
-            spots.get(pair[0])!.span === 1 &&
-            pair.every((id) => kind(id) !== "content"),
+        .filter((pair) =>
+          pair.every(
+            (id) => spots.get(id)!.span === 1 && kind(id) !== "content",
+          ),
         );
     }),
   );

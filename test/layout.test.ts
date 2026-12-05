@@ -304,49 +304,52 @@ test("removing the last tile of a column removes the column", () => {
   assert.deepEqual(ids(remove(board, "tower")), [["a", "b", "c"]]);
 });
 
-const wide = [col(4, "tower"), col(4, "a", "b"), col(4, "c")];
-const wideWidth = 3 * 400 + 2 * 16;
-const spanOf = (columns: Column[], id: string) =>
-  place(columns, height).spots.get(id)!.span;
+const sizes: Record<string, number> = {
+  tower: 100,
+  a: 20,
+  m: 50,
+  b: 30,
+  d: 30,
+  c: 10,
+};
+const rowsIn = (id: string) => sizes[id] ?? 0;
+const three = [col(4, "tower"), col(4, "a", "m", "b"), col(4, "d", "c")];
+const spanned = [col(4, "tower"), col(4, "a", "m", "b"), col(4, "d", "m", "c")];
+const threeWidth = 3 * 400 + 2 * 16;
+const stretched = (columns: Column[], edge: "left" | "right", x: number) =>
+  extend(columns, place(columns, rowsIn).spots, threeWidth, "m", edge, x);
 
-test("a top widget spans the next columns, and their widgets start below it", () => {
-  const spanned = [
-    col(4, "tower"),
-    { w: 4, tiles: [{ id: "a", h: null, span: 2 }, ...col(4, "b").tiles] },
-    { w: 4, tiles: [{ id: "c", h: null, span: 3 }] },
-  ];
-  const { spots, ends } = place(spanned, height);
-  assert.deepEqual(spots.get("a"), { col: 1, top: 0, height: 20, span: 2 });
-  assert.deepEqual(spots.get("c"), { col: 2, top: 20, height: 10, span: 1 });
-  assert.deepEqual(ends, [100, 50, 30]);
+test("a widget in two columns starts below the lowest widget above it, and both columns continue below it", () => {
+  const { spots, ends } = place(spanned, rowsIn);
+  assert.deepEqual(spots.get("m"), { col: 1, top: 30, height: 50, span: 2 });
+  assert.equal(spots.get("b")!.top, 80);
+  assert.equal(spots.get("c")!.top, 80);
+  assert.deepEqual(ends, [100, 110, 90]);
 });
 
-test("dragging the right edge of a top widget snaps its span to the nearest column edge", () => {
-  assert.deepEqual(edges(wide, "a"), ["left", "right"]);
-  assert.deepEqual(edges(wide, "b"), []);
-  const right = extend(wide, wideWidth, "a", "right", 1100);
-  assert.deepEqual(ids(right), ids(wide));
-  assert.equal(spanOf(right, "a"), 2);
-  assert.equal(place(right, height).spots.get("c")!.top, 20);
-  assert.equal(spanOf(extend(wide, wideWidth, "a", "right", 700), "a"), 1);
-  assert.deepEqual(edges(right, "c"), []);
-  assert.deepEqual(edges(right, "tower"), []);
+test("dragging the right edge of a widget splits the next column at the widget's top", () => {
+  assert.deepEqual(edges(three, "m"), ["left", "right"]);
+  assert.deepEqual(edges(three, "tower"), ["right"]);
+  assert.deepEqual(edges([col(12, "a")], "a"), []);
+  assert.deepEqual(stretched(three, "right", 1100), spanned);
+  assert.deepEqual(stretched(three, "right", 700), three);
+  assert.deepEqual(stretched(spanned, "right", 700), three);
 });
 
-test("dragging the left edge of a top widget moves it to the top of the left column", () => {
-  const left = tidy(extend(wide, wideWidth, "a", "left", 100));
-  assert.deepEqual(ids(left), [["a", "tower"], ["b"], ["c"]]);
-  assert.equal(spanOf(left, "a"), 2);
-  assert.equal(place(left, height).spots.get("b")!.top, 20);
-  const back = tidy(extend(left, wideWidth, "a", "left", 500));
-  assert.deepEqual(back, wide);
+test("dragging the left edge of a widget spans the left column, and dragging it back removes the span", () => {
+  assert.deepEqual(ids(stretched(three, "left", 100)), [
+    ["m", "tower"],
+    ["a", "m", "b"],
+    ["d", "c"],
+  ]);
+  assert.deepEqual(
+    stretched(stretched(three, "left", 100), "left", 500),
+    three,
+  );
 });
 
 test("a spanning widget keeps the smaller lift of its columns, so that a taller column scrolls under it", () => {
-  const columns = [
-    { w: 6, tiles: [{ id: "a", h: null, span: 2 }, ...col(6, "b").tiles] },
-    col(6, "tower"),
-  ];
+  const columns = [col(6, "a", "b"), col(6, "a", "tower")];
   const { spots, ends } = place(columns, height);
   const fitted = stick(
     columns,
@@ -362,18 +365,38 @@ test("a spanning widget keeps the smaller lift of its columns, so that a taller 
   assert.equal(fitted.lift.get("tower"), fitted.over[1]);
 });
 
-test("saving keeps a span only on a top widget and keeps an empty column that a span covers", () => {
-  const covered = [{ w: 4, tiles: [{ id: "a", h: null, span: 2 }] }, col(4)];
-  assert.deepEqual(tidy(covered), covered);
-  const buried = [
-    { w: 4, tiles: [...col(4, "b").tiles, { id: "a", h: null, span: 2 }] },
+test("a widget above a span in its column does not stretch", () => {
+  const columns = [col(6, "tower", "m"), col(6, "m", "a")];
+  const { spots, ends } = place(columns, rowsIn);
+  const fitted = stick(
+    columns,
+    spots,
+    ends,
+    600,
+    (id) => (id === "tower" ? "shrink" : "content"),
+    () => 40,
+  );
+  assert.deepEqual([...fitted.stretch], []);
+  assert.equal(fitted.lift.get("tower"), 150 * 8 - 16 - 601);
+});
+
+test("saving keeps each widget in one run of neighbour columns, in the same order in each column", () => {
+  const legacy = [
+    { w: 4, tiles: [{ id: "a", h: 10, span: 2 }, ...col(4, "b").tiles] },
     col(4, "c"),
   ];
-  assert.deepEqual(tidy(buried), [col(4, "b", "a"), col(4, "c")]);
-  assert.deepEqual(
-    tidy([col(4, "b"), { w: 4, tiles: [{ id: "a", h: null, span: 3 }] }]),
-    [col(4, "b"), col(4, "a")],
-  );
+  assert.deepEqual(tidy(legacy), [
+    { w: 4, tiles: [{ id: "a", h: 10 }, ...col(4, "b").tiles] },
+    { w: 4, tiles: [{ id: "a", h: 10 }, ...col(4, "c").tiles] },
+  ]);
+  assert.deepEqual(tidy([col(4, "a"), col(4, "b"), col(4, "a")]), [
+    col(4, "a"),
+    col(4, "b"),
+  ]);
+  assert.deepEqual(tidy([col(4, "a", "b"), col(4, "b", "a")]), [
+    col(4, "a", "b"),
+    col(4, "b"),
+  ]);
 });
 
 test("each screen size saves under its own key", () => {

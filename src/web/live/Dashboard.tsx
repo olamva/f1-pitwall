@@ -358,7 +358,7 @@ export const Dashboard = ({
   ) => {
     const box = grid.current!.getBoundingClientRect();
     const next = (m: PointerEvent) =>
-      extend(saved, box.width, id, edge, m.clientX - box.left);
+      extend(saved, spots, box.width, id, edge, m.clientX - box.left);
     track(e, saved, next, setDraft, setSaved);
   };
 

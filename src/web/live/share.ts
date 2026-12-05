@@ -23,7 +23,7 @@ export const encode = (layouts: Layouts) =>
       (s) =>
         `${CODES[s]}=${layouts[s]!.map(
           (c) =>
-            `${c.w}:${c.tiles.map((t) => `${t.id}${t.h === null ? "" : `.${t.h}`}${t.span ? `~${t.span}` : ""}`).join(",")}`,
+            `${c.w}:${c.tiles.map((t) => (t.h === null ? t.id : `${t.id}.${t.h}`)).join(",")}`,
         ).join("|")}`,
     )
     .join(";");
@@ -42,13 +42,8 @@ const parse = (text: string): Layouts =>
             return {
               w: Number(w),
               tiles: tiles.split(",").map((t) => {
-                const [tile = "", span] = t.split("~");
-                const [id, h] = tile.split(".");
-                return {
-                  id,
-                  h: h === undefined ? null : Number(h),
-                  ...(span !== undefined && { span: Number(span) }),
-                };
+                const [id, h] = t.split(".");
+                return { id, h: h === undefined ? null : Number(h) };
               }),
             };
           }),
@@ -59,9 +54,18 @@ const parse = (text: string): Layouts =>
 export const decode = (text: string) => {
   const layouts = parse(text);
   const sizes = Object.keys(layouts) as Size[];
-  const ids = (s: Size) => layouts[s]!.flatMap((c) => c.tiles.map((t) => t.id));
+  const runs = (s: Size) => {
+    const last = new Map<string, number>();
+    return layouts[s]!.every((c, i) =>
+      c.tiles.every((t) => {
+        const ok = (last.get(t.id) ?? i - 1) === i - 1;
+        last.set(t.id, i);
+        return ok;
+      }),
+    );
+  };
   return sizes.every((s) => SIZES.includes(s)) &&
-    sizes.every((s) => new Set(ids(s)).size === ids(s).length) &&
+    sizes.every(runs) &&
     validSettings(Object.fromEntries(sizes.map((s) => [KEYS[s], layouts[s]])))
     ? layouts
     : null;
