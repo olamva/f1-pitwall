@@ -43,7 +43,8 @@ const liveSeconds = (clock: Clock | null, ref: number[] | null, lapEnd = 0) => {
   if (!clock || !start || !ref) return null;
   const done = ref[Math.round(clock.d / STEP)];
   const elapsed = (clock.at - start) / 1000;
-  return done !== undefined && elapsed <= done * PUSH + SLACK_S
+  return done !== undefined &&
+    Math.abs(elapsed - done) <= done * (PUSH - 1) + SLACK_S
     ? elapsed + ref.at(-1)! - done
     : null;
 };
