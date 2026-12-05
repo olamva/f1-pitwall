@@ -2,7 +2,7 @@ import { Minus, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { Hint } from "../Hint.tsx";
-import { GAP, ROW, type Spot } from "./layout.ts";
+import { GAP, ROW, type Edge, type Spot } from "./layout.ts";
 import { WIDGETS, type WidgetId } from "./widgets.ts";
 
 export const TOP = "var(--tile-top, var(--top-bar))";
@@ -22,7 +22,7 @@ const place = (
     ? {
         transform: push ? `translateY(${push}px)` : undefined,
         marginBottom: Math.min(0, push) || undefined,
-        gridColumn: spot.col + 1,
+        gridColumn: `${spot.col + 1} / span ${spot.span}`,
         gridRow: `${spot.top + 1} / ${lift === null ? `span ${spot.height}` : -1}`,
         paddingBottom: GAP,
         ...(lift !== null && {
@@ -54,6 +54,8 @@ interface TileProps {
   onRemove: () => void;
   onAuto: () => void;
   onSplit: ((e: PointerEvent<HTMLElement>) => void) | null;
+  edges: Edge[];
+  onEdge: (edge: Edge, e: PointerEvent<HTMLElement>) => void;
 }
 
 export const Tile = ({
@@ -76,6 +78,8 @@ export const Tile = ({
   onRemove,
   onAuto,
   onSplit,
+  edges,
+  onEdge,
 }: TileProps) => (
   <div
     ref={cell}
@@ -135,6 +139,21 @@ export const Tile = ({
           </button>
         </div>
       )}
+      {edges.map((edge) => (
+        <Hint
+          key={edge}
+          label="Drag to span columns"
+          className={`absolute top-1/2 z-20 h-16 w-6 -translate-y-1/2 ${edge === "left" ? "left-0" : "right-0"}`}
+        >
+          <span
+            role="presentation"
+            onPointerDown={(e) => onEdge(edge, e)}
+            className="absolute inset-0 grid cursor-ew-resize touch-none place-items-center"
+          >
+            <span className="light:bg-zinc-400 h-10 w-[5px] rounded-full bg-zinc-500 drop-shadow" />
+          </span>
+        </Hint>
+      ))}
     </div>
     <Split onSplit={onSplit} />
     <Handle

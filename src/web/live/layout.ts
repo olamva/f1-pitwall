@@ -9,9 +9,27 @@ const TURN = 24;
 const MIN_SHRINK = 160;
 
 export type Size = "phone" | "tablet" | "desktop" | "display";
-export type Tile = { id: string; h: number | null };
+export type Tile = { id: string; h: number | null; span?: number };
 export type Column = { w: number; tiles: Tile[] };
-export type Spot = { col: number; top: number; height: number };
+export type Spot = { col: number; top: number; height: number; span: number };
+export type Edge = "left" | "right";
+export type Drag = {
+  kind: "move" | "size";
+  id: string;
+  dx: number;
+  dy: number;
+  sx: number;
+  sy: number;
+  x: number;
+  y: number;
+  start: Column[];
+  near: number;
+  since: number;
+  gap: number;
+  live: boolean;
+  natural: number;
+  tail: number;
+};
 export type Target =
   { col: number; top: number; bottom: number } | { at: number };
 
@@ -23,15 +41,33 @@ export const MAX_COLUMNS: Record<Size, number> = {
   display: 6,
 };
 
+const owners = (columns: Column[]) => {
+  let [owner, end] = [0, 0];
+  return columns.map((c, i) => {
+    if (i >= end) [owner, end] = [i, i + (c.tiles[0]?.span ?? 1)];
+    return owner;
+  });
+};
+
+const across = (owner: number[], col: number) =>
+  Math.max(1, owner.lastIndexOf(col) - col + 1);
+
 export const place = (columns: Column[], height: (id: string) => number) => {
+  const owner = owners(columns);
   const spots = new Map<string, Spot>();
   const ends = columns.map((c, col) =>
-    c.tiles.reduce((top, t) => {
-      const h = height(t.id);
-      if (!h) return top;
-      spots.set(t.id, { col, top, height: h });
-      return top + h;
-    }, 0),
+    c.tiles.reduce(
+      (top, t, k) => {
+        const h = height(t.id);
+        if (!h) return top;
+        const span = k ? 1 : across(owner, col);
+        spots.set(t.id, { col, top, height: h, span });
+        return top + h;
+      },
+      owner[col] === col
+        ? 0
+        : (spots.get(columns[owner[col]!]!.tiles[0]!.id)?.height ?? 0),
+    ),
   );
   return { spots, ends };
 };
@@ -53,7 +89,9 @@ export const stick = (
   sticky.forEach((i) => {
     const tiles = columns[i]!.tiles.filter((t) => spots.has(t.id));
     const want = over[i] ? "shrink" : "fill";
-    const at = tiles.findLastIndex((t) => t.h === null && kind(t.id) === want);
+    const at = tiles.findLastIndex(
+      (t) => t.h === null && kind(t.id) === want && spots.get(t.id)!.span === 1,
+    );
     const last = tiles[at];
     if (!last) return;
     const after = tiles.slice(at + 1).reverse();
@@ -94,7 +132,11 @@ export const stick = (
     });
     stretch.set(last.id, Math.max(0, tall));
   });
-  return { over, sticky, stretch, push, ends: fit, spots: moved };
+  const owner = owners(columns);
+  const lift = over.map((_, i) =>
+    Math.max(...over.filter((_, j) => owner[j] === owner[i])),
+  );
+  return { over: lift, sticky, stretch, push, ends: fit, spots: moved };
 };
 
 export const autoscroll = (
@@ -168,8 +210,59 @@ export const drop = (
   );
 };
 
-export const tidy = (columns: Column[]) =>
-  columns.filter((c) => c.tiles.length);
+export const tidy = (columns: Column[]) => {
+  const covered = owners(columns);
+  const kept = columns.filter((c, i) => c.tiles.length || covered[i] !== i);
+  const owner = owners(kept);
+  return kept.map((c, i) => ({
+    ...c,
+    tiles: c.tiles.map(({ id, h }, k) => {
+      const span = k ? 1 : across(owner, i);
+      return span > 1 ? { id, h, span } : { id, h };
+    }),
+  }));
+};
+
+const reach = (columns: Column[], id: string) => {
+  const col = columns.findIndex((c) => c.tiles[0]?.id === id);
+  const owner = owners(columns);
+  if (col < 0 || owner[col] !== col) return null;
+  const last = owner.lastIndexOf(col);
+  let [min, max] = [col, last];
+  while (min > 0 && owner[min - 1] === min - 1) min--;
+  while (owner.lastIndexOf(max + 1) === max + 1) max++;
+  return { col, last, min, max };
+};
+
+export const edges = (columns: Column[], id: string) => {
+  const r = reach(columns, id);
+  return (["left", "right"] as const).filter(
+    (e) => r && (e === "left" ? r.min < r.last : r.max > r.col),
+  );
+};
+
+export const extend = (
+  columns: Column[],
+  width: number,
+  id: string,
+  edge: Edge,
+  x: number,
+) => {
+  const r = reach(columns, id)!;
+  const spans = bounds(columns, width);
+  const nearest = (from: number, to: number, at: (j: number) => number) =>
+    Array.from({ length: to - from + 1 }, (_, k) => from + k).reduce((a, b) =>
+      Math.abs(x - at(b)) < Math.abs(x - at(a)) ? b : a,
+    );
+  const [from, to] =
+    edge === "left"
+      ? [nearest(r.min, r.last, (j) => spans[j]!.left), r.last]
+      : [r.col, nearest(r.col, r.max, (j) => spans[j]!.left + spans[j]!.width)];
+  const tile = { ...columns[r.col]!.tiles[0]!, span: to - from + 1 };
+  return without(columns, id).map((c, i) =>
+    i === from ? { ...c, tiles: [tile, ...c.tiles] } : c,
+  );
+};
 
 export const remove = (columns: Column[], id: string) =>
   tidy(without(columns, id));
@@ -250,7 +343,11 @@ export const pairs = (
       return ids
         .slice(1)
         .map((next, i) => [ids[i]!, next] as const)
-        .filter((pair) => pair.every((id) => kind(id) !== "content"));
+        .filter(
+          (pair) =>
+            spots.get(pair[0])!.span === 1 &&
+            pair.every((id) => kind(id) !== "content"),
+        );
     }),
   );
 
