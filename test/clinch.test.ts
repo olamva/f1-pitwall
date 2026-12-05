@@ -10,6 +10,7 @@ import {
   earliestClinch,
   hasClinched,
   isEliminated,
+  lockMatrix,
   simulate,
   tieBreak,
   type Standing,
@@ -280,6 +281,13 @@ test("2026 before Abu Dhabi: fights that share drivers merge into the fight for 
       [3, 6],
       [4, 6],
     ],
+  );
+  const rest = table.slice(2);
+  const ham = lockMatrix(rest, events, "hamilton", "norris");
+  const lec = lockMatrix(rest, events, "leclerc", "norris");
+  assert.deepEqual(
+    [ham[0]![1], ham[6]![0], lec[0]![6], lec[1]![6]],
+    [0, 2, 2, 3],
   );
 });
 

@@ -3,6 +3,7 @@ import { Hint } from "../Hint.tsx";
 import {
   clinchMatrix,
   constructorNeeds,
+  lockMatrix,
   finishesAtLeast,
   finishesAtMost,
   maxGain,
@@ -16,6 +17,7 @@ import {
   type Standing,
   type Upcoming,
 } from "../../shared/clinch.ts";
+import { reach } from "../../shared/fight.ts";
 import { pointsFor } from "../../shared/points.ts";
 import type { Season } from "../../shared/season.ts";
 import { Pick } from "../Pick.tsx";
@@ -24,6 +26,7 @@ import { Contenders } from "./Contenders.tsx";
 import { Faceoff } from "./Faceoff.tsx";
 import { FightHeading, label, usePair, usePosition } from "./FightHeading.tsx";
 import { Lineup } from "./Lineup.tsx";
+import { lockKeys, OPEN } from "./locks.ts";
 import { Level, Margin } from "./Margin.tsx";
 import { Simulator } from "./Simulator.tsx";
 import type { Who } from "./derive.ts";
@@ -44,6 +47,8 @@ interface MatrixProps {
   who: Map<string, Who>;
   prize: string;
   slack: number;
+  base?: number;
+  worst?: number;
 }
 
 const pos = (p: number | null) =>
@@ -52,7 +57,7 @@ const pos = (p: number | null) =>
 const STYLE: Record<NonNullable<Cell>, string> = {
   clinched: "bg-emerald-600 font-semibold text-white",
   "rival-out": "bg-emerald-950 text-emerald-300",
-  open: "bg-zinc-800/50 text-zinc-400",
+  open: OPEN,
   out: "bg-red-950 text-red-300 light:bg-red-900 light:text-white",
 };
 
@@ -69,6 +74,8 @@ const Matrix = ({
   who,
   prize,
   slack,
+  base = 0,
+  worst,
 }: MatrixProps) => {
   const m = useMemo(
     () => clinchMatrix(table, events, focus, rival, slack),
@@ -78,6 +85,10 @@ const Matrix = ({
     () => othersAfterWin(table, events, focus, rival),
     [table, events, focus, rival],
   );
+  const locks = useMemo(
+    () => (worst ? lockMatrix(table, events, focus, rival) : null),
+    [table, events, focus, rival, worst],
+  );
   const code = (id: string) => who.get(id)?.code ?? id;
   const [a, b] = [code(focus), code(rival)];
   const states = new Set(m.cells.flat());
@@ -86,17 +97,26 @@ const Matrix = ({
     table.find((s) => s.id === rival)!.points;
   const margin = (mine: number | null, theirs: number) =>
     gap + pointsFor(events[0]!.kind, mine) - pointsFor(events[0]!.kind, theirs);
-  const legend = {
-    clinched: `${a} secures ${prize}`,
-    "rival-out": `${b} is out, ${a} needs other results`,
-    open: "Still open",
-    out: `${a} is out`,
-  };
-  if (!states.has("clinched") && !states.has("rival-out"))
+  const { keys, order, style, legend, found } = locks
+    ? lockKeys(locks, base, worst!, a)
+    : {
+        keys: m.cells,
+        order: ["clinched", "rival-out", "open", "out"],
+        style: STYLE as Record<string, string>,
+        legend: {
+          clinched: `${a} secures ${prize}`,
+          "rival-out": `${b} is out, ${a} needs other results`,
+          open: "Still open",
+          out: `${a} is out`,
+        } as Record<string, string>,
+        found: states.has("clinched") || states.has("rival-out"),
+      };
+  const present = new Set(keys.flat());
+  if (!found)
     return (
       <p className="text-sm text-zinc-400">
-        {who.get(focus)?.name ?? focus} cannot secure {prize} at the{" "}
-        {events[0]!.name}.
+        {who.get(focus)?.name ?? focus} cannot secure{" "}
+        {worst ? `better than P${worst}` : prize} at the {events[0]!.name}.
       </p>
     );
   return (
@@ -123,7 +143,7 @@ const Matrix = ({
             <span className="flex items-center justify-end pr-1 text-[10px] text-zinc-500">
               {mine === null ? "P11+" : `P${mine}`}
             </span>
-            {m.cells[i]!.map((c, j) => {
+            {keys[i]!.map((c, j) => {
               const n = margin(mine, m.theirs[j]!);
               return (
                 <Hint
@@ -134,7 +154,7 @@ const Matrix = ({
                       : `${a} ${pos(mine)}, ${b} ${pos(m.theirs[j]!)}: ${n < 0 ? `−${-n}` : n} ${Math.abs(n) === 1 ? "point" : "points"}`
                   }
                   text={c === null ? undefined : `${legend[c]}.`}
-                  className={`tabular flex h-7 items-center justify-center rounded ${c === null ? "" : STYLE[c]}`}
+                  className={`tabular flex h-7 items-center justify-center rounded ${c === null ? "" : style[c]}`}
                 >
                   {c === null ? "" : n < 0 ? `−${-n}` : n}
                 </Hint>
@@ -144,16 +164,17 @@ const Matrix = ({
         ))}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
-        {(["clinched", "rival-out", "open", "out"] as const)
-          .filter((k) => states.has(k))
+        {order
+          .filter((k) => present.has(k))
           .map((k) => (
             <span key={k} className="flex items-center gap-1.5">
-              <span className={`size-3 rounded-sm ${STYLE[k]}`} />
+              <span className={`size-3 rounded-sm ${style[k]}`} />
               {legend[k]}
             </span>
           ))}
       </div>
       {!slack &&
+        !worst &&
         !limits.some((l) => l.from === null) &&
         states.has("rival-out") &&
         limits.length > 0 && (
@@ -405,7 +426,13 @@ export const TitleFight = ({
                 cars={champ === "constructors"}
               />
               <Pickers
-                label={place ? `${place} for` : "Title for"}
+                label={
+                  !place
+                    ? "Title for"
+                    : champ === "drivers"
+                      ? "Driver"
+                      : `${place} for`
+                }
                 alive={alive}
                 focus={focus}
                 rival={rival}
@@ -422,6 +449,12 @@ export const TitleFight = ({
                   who={who}
                   prize={prize}
                   slack={slack}
+                  base={base}
+                  worst={
+                    done
+                      ? reach(table, events, focus, champ)[1] + base
+                      : undefined
+                  }
                 />
               ) : (
                 <Needs

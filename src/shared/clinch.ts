@@ -167,6 +167,29 @@ const knockedOut = (
   );
 };
 
+const ROWS = Array.from({ length: 10 }, (_, i) => i + 1);
+
+const threats = (
+  table: Standing[],
+  events: Upcoming[],
+  id: string,
+  rivalId: string,
+  mine: number | null,
+  theirs: number,
+) => {
+  const [next, ...rest] = events as [Upcoming, ...Upcoming[]];
+  const taken = new Set([mine ?? 0, theirs]);
+  const me = addResult(find(table, id), next.kind, mine === null ? [] : [mine]);
+  const safe = (r: Standing, pos: number) =>
+    ahead(me, ceiling(addResult(r, next.kind, [pos]), rest, "drivers"));
+  const held = safe(find(table, rivalId), theirs);
+  const others = table.filter(
+    (r) => r.id !== id && r.id !== rivalId && !safe(r, firstFree(taken)),
+  ).length;
+  const rival = addResult(find(table, rivalId), next.kind, [theirs]);
+  return { me, rival, rest, held, count: others + (held ? 0 : 1) };
+};
+
 function cell(
   table: Standing[],
   events: Upcoming[],
@@ -177,20 +200,23 @@ function cell(
   slack: number,
 ): Cell {
   if (mine === theirs) return null;
-  const [next, ...rest] = events as [Upcoming, ...Upcoming[]];
-  const taken = new Set([mine ?? 0, theirs]);
-  const me = addResult(find(table, id), next.kind, mine === null ? [] : [mine]);
-  const safe = (r: Standing, pos: number) =>
-    ahead(me, ceiling(addResult(r, next.kind, [pos]), rest, "drivers"));
-  const rival = addResult(find(table, rivalId), next.kind, [theirs]);
-  if (knockedOut(table, me, rival, rest, slack)) return "out";
-  const held = safe(find(table, rivalId), theirs);
-  const others = table.filter(
-    (r) => r.id !== id && r.id !== rivalId && !safe(r, firstFree(taken)),
-  ).length;
-  if (others + (held ? 0 : 1) <= slack) return "clinched";
-  return held ? "rival-out" : "open";
+  const t = threats(table, events, id, rivalId, mine, theirs);
+  if (knockedOut(table, t.me, t.rival, t.rest, slack)) return "out";
+  if (t.count <= slack) return "clinched";
+  return t.held ? "rival-out" : "open";
 }
+
+export const lockMatrix = (
+  table: Standing[],
+  events: Upcoming[],
+  id: string,
+  rivalId: string,
+): (number | null)[][] =>
+  [...ROWS, null].map((m) =>
+    [...ROWS, OUTSIDE].map((t) =>
+      m === t ? null : threats(table, events, id, rivalId, m, t).count,
+    ),
+  );
 
 export type Matrix = {
   mine: (number | null)[];
@@ -205,9 +231,8 @@ export function clinchMatrix(
   rivalId: string,
   slack = 0,
 ): Matrix {
-  const top = Array.from({ length: 10 }, (_, i) => i + 1);
-  const mine = [...top, null];
-  const theirs = [...top, OUTSIDE];
+  const mine = [...ROWS, null];
+  const theirs = [...ROWS, OUTSIDE];
   return {
     mine,
     theirs,
