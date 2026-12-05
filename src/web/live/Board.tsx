@@ -19,6 +19,7 @@ import {
 } from "../../shared/timing.ts";
 import { fastestLap } from "../compare.ts";
 import { Flag } from "../Flag.tsx";
+import { FlagGrid } from "./FlagGrid.tsx";
 import { setSearchParam } from "../path.ts";
 import { useTokenHidden } from "../tokenHidden.ts";
 import { useProjected } from "./liveLap.ts";
@@ -36,8 +37,8 @@ import {
   remaining,
   rows as towerRows,
   sessionBests,
-  trackStatus,
 } from "./view.ts";
+import { trackStatus } from "./trackStatus.ts";
 
 interface BoardProps {
   feed: Feed;
@@ -251,10 +252,12 @@ export const Board = ({
   });
   const banner = status && (
     <div
+      key={status.label}
       role="alert"
-      className={`flag-banner font-f1 rounded-md px-4 py-0.5 text-center text-lg font-black tracking-widest uppercase ${status.tone} ${paused ? "paused" : ""}`}
+      className={`flag-banner font-f1 rounded-md text-center text-lg font-black tracking-widest uppercase ${status.tone} ${paused ? "paused" : ""}`}
     >
-      {status.label}
+      <FlagGrid />
+      <span>{status.label}</span>
     </div>
   );
   return (

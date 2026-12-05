@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { redAt, type Period } from "../src/shared/timing.ts";
-import { sectorFlags, trackStatus } from "../src/web/live/view.ts";
+import { trackStatus } from "../src/web/live/trackStatus.ts";
+import { sectorFlags } from "../src/web/live/view.ts";
 
 test("green track status shows no flag banner", () => {
   assert.equal(

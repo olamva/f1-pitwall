@@ -924,34 +924,47 @@ select.glass-control {
 .flag-banner {
   position: relative;
   overflow: hidden;
-  isolation: isolate;
+  animation: flag-reveal 0.4s cubic-bezier(0.7, 0, 0.2, 1) both;
+
+  > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    animation: flag-text 0.3s 0.3s ease-out both;
+  }
 }
 
-.flag-banner::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 -2rem;
-  z-index: -1;
-  background-image: linear-gradient(
-    45deg,
-    rgb(0 0 0 / 0.18) 25%,
-    transparent 25%,
-    transparent 50%,
-    rgb(0 0 0 / 0.18) 50%,
-    rgb(0 0 0 / 0.18) 75%,
-    transparent 75%
-  );
-  background-size: 2rem 2rem;
-  animation: flag-stripes 1s linear infinite;
+.flag-grid {
+  display: block;
+  width: 100%;
+  aspect-ratio: 50 / 4;
+  animation: flag-clock 1s linear infinite;
 }
 
-.flag-banner.paused::before {
+.flag-banner.paused,
+.flag-banner.paused > * {
   animation-play-state: paused;
 }
 
-@keyframes flag-stripes {
+@keyframes flag-clock {
   to {
-    translate: 2rem 0;
+    --clock: 1;
+  }
+}
+
+@keyframes flag-reveal {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes flag-text {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1132,7 +1145,8 @@ section:has(> .spotlight),
     animation: none;
   }
 
-  .flag-banner::before {
+  .flag-banner,
+  .flag-banner > * {
     animation: none;
   }
 
