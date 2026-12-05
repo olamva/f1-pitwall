@@ -95,15 +95,14 @@ export const Dashboard = ({
   const contents = useRef(new Map<string, HTMLDivElement>());
   const drag = useRef<Drag | null>(null);
   const draftRef = useRef<Column[] | null>(null);
-  const frozen = useRef(new Map<string, number>());
   const discard = useDiscard(editing);
   const [hideOff, setHideOff] = useState(false);
   const hidden = (id: string) => !!off[id as WidgetId] && (!editing || hideOff);
   const columns = draft ?? saved;
-  const { px, avail } = useHeights(
+  const { px, avail, frozen } = useHeights(
     contents,
     probe,
-    (id) => frozen.current.has(id) || latest.current.fixed.get(id) != null,
+    (id) => latest.current.fixed.get(id) != null,
     [columns.flatMap((c) => c.tiles.map((t) => t.id)).join(), editing, size],
   );
   const fixed = new Map(
