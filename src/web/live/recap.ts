@@ -1,5 +1,12 @@
 import type { Round, Season } from "../../shared/season.ts";
-import { driverTables, honours, latest, teamTables } from "../stats/derive.ts";
+import {
+  driverTables,
+  duels,
+  gains,
+  honours,
+  latest,
+  teamTables,
+} from "../stats/derive.ts";
 
 const AFTER = 150 * 60_000;
 
@@ -29,17 +36,47 @@ const tally = (ids: string[]) =>
     .map(([id, count]) => ({ id, count }))
     .sort((a, b) => b.count - a.count);
 
+const drives = (s: Season) =>
+  s.races
+    .flatMap((r) =>
+      r.results.flatMap((x) =>
+        x.grid > 0 && x.position && x.grid > x.position
+          ? [{ ...x, round: r.round, position: x.position }]
+          : [],
+      ),
+    )
+    .sort(
+      (a, b) =>
+        b.grid - b.position - (a.grid - a.position) || a.position - b.position,
+    )
+    .slice(0, 3);
+
+const closest = (s: Season) =>
+  duels(s)
+    .filter((d) => d.quali[0] + d.quali[1] > 0)
+    .sort(
+      (a, b) =>
+        Math.abs(a.quali[0] - a.quali[1]) - Math.abs(b.quali[0] - b.quali[1]) ||
+        Math.abs(a.gap ?? 9) - Math.abs(b.gap ?? 9),
+    )[0];
+
+const bestOfRest = (s: Season) => {
+  const big = new Set(
+    latest(teamTables(s))
+      .slice(0, 4)
+      .map((t) => t.id),
+  );
+  const team = (id: string) => s.drivers.find((d) => d.id === id)?.team ?? "";
+  const best = latest(driverTables(s)).find((t) => !big.has(team(t.id)));
+  return best && { id: best.id, team: team(best.id) };
+};
+
 export const recap = (s: Season) => {
   const [first, second] = latest(driverTables(s));
   const [team] = latest(teamTables(s));
   const wins = s.races.flatMap((r) =>
-    r.results
-      .filter((x) => x.position === 1)
-      .map((x) => ({ ...x, round: r.round })),
+    r.results.filter((x) => x.position === 1).map((x) => x.driver),
   );
-  const comeback = wins
-    .filter((w) => w.grid > 3)
-    .sort((a, b) => b.grid - a.grid)[0];
   const poles = s.qualifying.flatMap((q) =>
     q.results.filter((x) => x.position === 1).map((x) => x.driver),
   );
@@ -50,13 +87,16 @@ export const recap = (s: Season) => {
       ...honours(s, "drivers", first.id),
     },
     team: team && { ...team, wins: honours(s, "constructors", team.id).wins },
-    winners: tally(wins.map((w) => w.driver)),
-    comeback,
+    winners: tally(wins),
+    drives: drives(s),
+    mover: gains(s).find((g) => g.total > 0),
     pole: tally(poles)[0],
+    teammates: closest(s),
+    rest: bestOfRest(s),
   };
 };
 
-export const favourite = (s: Season, id: string) => {
+export const standing = (s: Season, id: string) => {
   const table = latest(driverTables(s));
   const at = table.findIndex((t) => t.id === id);
   if (at < 0) return null;

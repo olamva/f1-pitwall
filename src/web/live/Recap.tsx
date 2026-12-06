@@ -13,7 +13,7 @@ import { logoSrc } from "../TeamLogo.tsx";
 import { GOLD } from "../stats/Champion.tsx";
 import { TeamNumber } from "../stats/TeamNumber.tsx";
 import { Countdown } from "./Countdown.tsx";
-import { favourite, offSeason, raceAt, recap, startAt } from "./recap.ts";
+import { offSeason, raceAt, recap, standing, startAt } from "./recap.ts";
 
 const DAY = 86_400_000;
 const KICKER = "font-f1-wide text-sm uppercase xl:text-[1.1vw]";
@@ -29,9 +29,10 @@ interface StatProps {
   big: ReactNode;
   title: ReactNode;
   note?: ReactNode;
+  children?: ReactNode;
 }
 
-const Stat = ({ label, big, title, note }: StatProps) => (
+const Stat = ({ label, big, title, note, children }: StatProps) => (
   <>
     <span className={LABEL}>{label}</span>
     <span className="tabular font-f1 text-[15vw] leading-none font-bold whitespace-nowrap md:text-9xl xl:text-[9vw]">
@@ -39,6 +40,7 @@ const Stat = ({ label, big, title, note }: StatProps) => (
     </span>
     <h2 className={TITLE}>{title}</h2>
     {note && <p className={NOTE}>{note}</p>}
+    {children}
   </>
 );
 
@@ -239,18 +241,35 @@ const Road = ({ season, next, onReplay }: RoadProps) => {
 const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
   const r = useMemo(() => recap(season), [season]);
   const fav = useFavourite();
-  const mine = fav && favourite(season, fav.id);
+  const mine = fav && standing(season, fav.id);
+  const rest = r.rest && standing(season, r.rest.id);
   const name = (id: string) =>
     season.drivers.find((d) => d.id === id)?.name ?? id;
+  const surname = (id: string) => name(id).split(" ").at(-1);
+  const teamName = (id: string) =>
+    season.teams.find((t) => t.id === id)?.name ?? id;
   const round = (n: number) => season.rounds.find((x) => x.round === n);
   const where = (n: number) => (
     <>
       <Flag country={round(n)?.country} />
-      {round(n)?.name}
+      {round(n)?.name.replace(/Grand Prix$/, "GP")}
     </>
   );
   const code = (id: string) =>
     season.drivers.find((d) => d.id === id)?.code ?? id;
+  const summary = (s: NonNullable<ReturnType<typeof standing>>) => (
+    <>
+      {s.points} points
+      {s.best && (
+        <>
+          {` · best finish P${s.best.position} at `}
+          {where(s.best.round)}
+        </>
+      )}
+    </>
+  );
+  const [drive, ...drives] = r.drives;
+  const duel = r.teammates;
   return [
     r.champion && <ChampionSlide season={season} champion={r.champion} />,
     r.team && <TeamSlide season={season} team={r.team} />,
@@ -262,12 +281,37 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
         note={r.winners.map((w) => `${code(w.id)} ${w.count}`).join(" · ")}
       />
     ),
-    r.comeback && (
+    drive && (
       <Stat
-        label="Drive of the year"
-        big={`P${r.comeback.grid} → P1`}
-        title={name(r.comeback.driver)}
-        note={where(r.comeback.round)}
+        label="Drives of the year"
+        big={`P${drive.grid} → P${drive.position}`}
+        title={name(drive.driver)}
+        note={where(drive.round)}
+      >
+        <ol className="mt-3 w-full max-w-sm space-y-2 text-left text-sm xl:max-w-[30vw] xl:text-[1vw]">
+          {drives.map((d) => (
+            <li
+              key={`${d.round}-${d.driver}`}
+              className="flex items-center gap-3 rounded-lg bg-zinc-800 px-3 py-2"
+            >
+              <span className="tabular font-f1 w-24 font-bold whitespace-nowrap">
+                P{d.grid} → P{d.position}
+              </span>
+              <span className="font-semibold">{code(d.driver)}</span>
+              <span className="ml-auto truncate text-zinc-400">
+                {where(d.round)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Stat>
+    ),
+    r.mover && (
+      <Stat
+        label="Places gained"
+        big={`+${r.mover.total}`}
+        title={name(r.mover.id)}
+        note={`from the grid to the flag in ${r.mover.races} races`}
       />
     ),
     r.pole && (
@@ -278,22 +322,32 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
         note={`pole positions in ${season.year}`}
       />
     ),
+    duel && (
+      <Stat
+        label="Closest teammates"
+        big={`${duel.quali[0]}–${duel.quali[1]}`}
+        title={`${surname(duel.a)} vs ${surname(duel.b)}`}
+        note={`${teamName(duel.team)} · qualifying head-to-head${duel.gap === null ? "" : ` · ${Math.abs(duel.gap).toFixed(3)}s median gap`}`}
+      />
+    ),
+    r.rest && rest && (
+      <Stat
+        label="Best of the rest"
+        big={`P${rest.position}`}
+        title={name(r.rest.id)}
+        note={
+          <>
+            {teamName(r.rest.team)} · {summary(rest)}
+          </>
+        }
+      />
+    ),
     mine && (
       <Stat
         label="Your driver"
         big={`P${mine.position}`}
         title={name(fav.id)}
-        note={
-          <>
-            {mine.points} points
-            {mine.best && (
-              <>
-                {` · best finish P${mine.best.position} at `}
-                {where(mine.best.round)}
-              </>
-            )}
-          </>
-        }
+        note={summary(mine)}
       />
     ),
     <Road season={season} next={next} onReplay={onReplay} />,
