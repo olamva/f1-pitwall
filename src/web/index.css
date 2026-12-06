@@ -1350,8 +1350,12 @@ html:has(dialog[open]) {
 :root[data-champion] body {
   background: linear-gradient(
     transparent var(--champion-end, 100svh),
-    var(--color-zinc-950) 0
+    var(--champion-floor, var(--color-zinc-950)) 0
   );
+}
+
+:root[data-champion="last"] {
+  --champion-floor: color-mix(in oklab, var(--champion) 18%, #09090b);
 }
 
 :root[data-champion] {

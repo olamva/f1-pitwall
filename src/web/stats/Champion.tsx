@@ -51,7 +51,11 @@ const CHIP = [
   "bg-[#d97706] text-white",
 ];
 
-const useBackdrop = (ref: RefObject<HTMLElement | null>, color: string) => {
+const useBackdrop = (
+  ref: RefObject<HTMLElement | null>,
+  color: string,
+  last: boolean,
+) => {
   const active = useActive();
   useLayoutEffect(() => {
     const el = ref.current;
@@ -82,7 +86,7 @@ const useBackdrop = (ref: RefObject<HTMLElement | null>, color: string) => {
     if (!active) return stop;
     addEventListener("scroll", top, { passive: true });
     root.style.setProperty("--champion", color);
-    root.dataset.champion = "";
+    root.dataset.champion = last ? "last" : "";
     return () => {
       stop();
       removeEventListener("scroll", top);
@@ -91,7 +95,7 @@ const useBackdrop = (ref: RefObject<HTMLElement | null>, color: string) => {
       for (const p of ["--champion", "--champion-end"])
         root.style.removeProperty(p);
     };
-  }, [ref, active, color]);
+  }, [ref, active, color, last]);
 };
 
 const count = (n: number, unit: string) =>
@@ -118,7 +122,7 @@ export const Champion = ({
     `champion-${season.year}-${champ}-${first.id}`,
   );
   const color = me?.color ?? "#888";
-  useBackdrop(ref, color);
+  useBackdrop(ref, color, !next);
   const full = me?.name ?? first.id;
   const surname = champ === "drivers" ? full.split(" ").at(-1)! : full;
   const title =
