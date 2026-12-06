@@ -1,6 +1,7 @@
 import { all, get, json } from "./jolpica.ts";
-import { pendingRace, portraits } from "./openf1.ts";
+import { calendar as openCalendar, pendingRace, portraits } from "./openf1.ts";
 import type {
+  Calendar,
   Classified,
   DriverInfo,
   Pace,
@@ -117,6 +118,17 @@ const schedule = (r: any): Round => ({
     race: when(r),
   },
 });
+
+export async function calendar(year: number): Promise<Calendar> {
+  const [jolpica, open] = await Promise.all([
+    get(`${year}.json?limit=100`).then(
+      (d) => races(d).map(schedule),
+      () => [],
+    ),
+    openCalendar(year).catch(() => ({ rounds: [], testing: null })),
+  ]);
+  return { ...open, rounds: jolpica.length ? jolpica : open.rounds };
+}
 
 export const seasonYear = async (): Promise<number> =>
   Number((await get("current.json?limit=100")).RaceTable.season);
