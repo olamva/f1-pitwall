@@ -88,7 +88,3 @@ export const standings = (
     title: title(state, rounds, "constructors"),
   },
 });
-
-export const contested = (s: Record<Championship, Standing>): boolean =>
-  s.drivers.rows.length > 0 &&
-  Object.values(s).some((c) => c.title !== "decided");

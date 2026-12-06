@@ -24,7 +24,7 @@ import { setSearchParam } from "../path.ts";
 import { useTokenHidden } from "../tokenHidden.ts";
 import { useProjected } from "./liveLap.ts";
 import { Dashboard } from "./Dashboard.tsx";
-import { contested, standings } from "./prediction.ts";
+import { standings } from "./prediction.ts";
 import { StealthInput } from "./StealthInput.tsx";
 import { widgetTiles } from "./tiles.tsx";
 import { feedUtc, type Feed } from "./useFeed.ts";
@@ -336,7 +336,7 @@ export const Board = ({
           map: hideMap,
           compare: !!positionsNote,
           radio: !radios(state).length,
-          championship: !race || !contested(table),
+          championship: !race || !table.drivers.rows.length,
           runs: state.SessionInfo?.Type !== "Practice",
           gaps: !race,
           stops: !race,
