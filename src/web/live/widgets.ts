@@ -6,13 +6,13 @@ export type Widget = {
   title: string;
   about?: string;
   only?: string;
-  height: "content" | "shrink" | "fill";
+  height: "content" | "shrink" | "fill" | "grow";
 };
 
 const LIST = {
   tower: {
     title: "Timing tower",
-    height: "fill",
+    height: "grow",
   },
   battle: {
     title: "Battles",

@@ -10,12 +10,12 @@ import {
   gapAt,
   place,
   remove,
-  stick,
   tidy,
   split,
   widen,
   type Column,
 } from "../src/web/live/layout.ts";
+import { stick } from "../src/web/live/stick.ts";
 import { DEFAULT_LAYOUT } from "../src/web/live/widgets.ts";
 
 const heights: Record<string, number> = { tower: 100, a: 20, b: 30, c: 10 };
@@ -186,11 +186,13 @@ test("a drag picks a new column only when there is room and the pointer moved to
 
 test("columns of a multi-column board stick, and a column taller than the screen lifts by its overflow", () => {
   const kind = (id: string) =>
-    id === "c" || id === "tower"
-      ? "fill"
-      : id.startsWith("w")
-        ? "content"
-        : "shrink";
+    id === "tower"
+      ? "grow"
+      : id === "c"
+        ? "fill"
+        : id.startsWith("w")
+          ? "content"
+          : "shrink";
   const screen = 600;
   const sticky = (columns: Column[]) => {
     const { spots, ends } = place(columns, (id) => height(id) || 6);
@@ -204,7 +206,7 @@ test("columns of a multi-column board stick, and a column taller than the screen
   assert.deepEqual([...short.stretch], [["c", screen - 30 * 8]]);
   const tall = sticky(board);
   assert.deepEqual([...tall.sticky], [0, 1]);
-  assert.deepEqual(tall.over, [100 * 8 - 16 - screen - 1, 0]);
+  assert.deepEqual(tall.over, [100 * 8 - 16 - 7 - screen - 1, 0]);
   assert.deepEqual([...tall.stretch.keys()], ["c"]);
   const under = sticky([col(7, "tower", "a"), col(5, "b", "c")]);
   assert.equal(under.over[0], tall.over[0]! + 20 * 8);

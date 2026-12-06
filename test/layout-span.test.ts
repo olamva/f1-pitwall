@@ -5,10 +5,10 @@ import {
   edges,
   extend,
   place,
-  stick,
   tidy,
   type Column,
 } from "../src/web/live/layout.ts";
+import { stick } from "../src/web/live/stick.ts";
 
 const heights: Record<string, number> = { tower: 100, a: 20, b: 30, c: 10 };
 const height = (id: string) => heights[id] ?? 0;
@@ -72,7 +72,7 @@ const lifted = (columns: Column[]) => {
     ends,
     600,
     () => "content",
-    () => 40,
+    (id) => height(id) * 8 - 16,
   );
 };
 
@@ -184,10 +184,41 @@ test("a widget above a span in its column does not stretch", () => {
     ends,
     600,
     (id) => (id === "tower" ? "shrink" : "content"),
-    () => 40,
+    (id) => rowsIn(id) * 8 - 16,
   );
   assert.deepEqual([...fitted.stretch], []);
   assert.equal(fitted.lift.get("tower"), 170 * 8 - 16 - 601);
+});
+
+test("a fill widget shrinks to fit a column under a span, and the timing tower keeps its full height", () => {
+  const columns = [col(4, "tower"), col(4, "m", "b"), col(4, "m", "d", "c")];
+  const { spots, ends } = place(columns, rowsIn);
+  const fitted = stick(
+    columns,
+    spots,
+    ends,
+    700,
+    (id) => ({ tower: "grow", d: "fill" })[id] ?? "content",
+    (id) => rowsIn(id) * 8 - 16,
+  );
+  assert.equal(fitted.stretch.get("d"), 700 - 50 * 8 - 10 * 8);
+  assert.equal(fitted.stretch.has("tower"), false);
+  assert.deepEqual(fitted.over, [100 * 8 - 16 - 701, 0, 0]);
+});
+
+test("a widget whose content fits the screen stretches, though its rounded rows end below the screen", () => {
+  const columns = [col(6, "tower"), col(6, "a")];
+  const { spots, ends } = place(columns, rowsIn);
+  const fitted = stick(
+    columns,
+    spots,
+    ends,
+    780,
+    () => "grow",
+    (id) => (id === "tower" ? 777 : 144),
+  );
+  assert.deepEqual(fitted.over, [0, 0]);
+  assert.equal(fitted.stretch.get("tower"), 780);
 });
 
 test("saving keeps each widget in one run of neighbour columns, in the same order in each column", () => {

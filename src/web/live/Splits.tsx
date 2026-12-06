@@ -46,19 +46,47 @@ export const track = (
   bar.addEventListener("pointercancel", ended);
 };
 
+const open = (bar: Element, tiles: Element[]) => {
+  const { left, right, top, bottom } = bar.getBoundingClientRect();
+  const end = Math.min(bottom, innerHeight);
+  const cuts = tiles
+    .map((t) => t.getBoundingClientRect())
+    .filter((r) => r.left < right - 1 && r.right > left + 1)
+    .toSorted((a, b) => a.top - b.top);
+  let at = Math.max(top, 0);
+  let best = [at, at];
+  for (const r of [...cuts, { top: end, bottom: end }]) {
+    const stop = Math.min(r.top, end);
+    if (stop - at > best[1]! - best[0]!) best = [at, stop];
+    at = Math.max(at, r.bottom);
+  }
+  return best;
+};
+
 export const Splits = ({ columns, onDraft, onSave }: SplitsProps) => {
   const [first, setFirst] = useState<HTMLDivElement | null>(null);
   const [hover, setHover] = useState<number | null>(null);
 
+  const read = () => {
+    const grid = first?.parentElement;
+    if (!grid) return;
+    const tiles = [...grid.querySelectorAll(":scope > [data-held]")];
+    grid
+      .querySelectorAll<HTMLElement>(
+        ":scope > div > [aria-orientation=vertical]",
+      )
+      .forEach((bar) => {
+        const [top, bottom] = open(bar, tiles);
+        bar.style.setProperty("--split-top", `${top}px`);
+        bar.style.setProperty("--split-bottom", `${bottom}px`);
+      });
+  };
+
+  useLayoutEffect(read);
+
   useLayoutEffect(() => {
     const grid = first?.parentElement;
     if (!grid) return;
-    const read = () => {
-      const { top, bottom } = grid.getBoundingClientRect();
-      grid.style.setProperty("--split-top", `${top}px`);
-      grid.style.setProperty("--split-bottom", `${bottom}px`);
-    };
-    read();
     const observer = new ResizeObserver(read);
     observer.observe(grid);
     addEventListener("scroll", read, { passive: true });

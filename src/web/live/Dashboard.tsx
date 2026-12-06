@@ -15,6 +15,7 @@ import { Tile, TOP } from "./Tile.tsx";
 import { useCentered } from "./useCentered.ts";
 import { useHeights } from "./useHeights.ts";
 import { useDiscard, useLayout } from "./useLayout.ts";
+import { stick } from "./stick.ts";
 import { useSize } from "./useSize.ts";
 import { floor, pin, settle, useSlide } from "./useSlide.ts";
 import {
@@ -35,7 +36,6 @@ import {
   same,
   SIZES,
   split,
-  stick,
   extend,
   widen,
   type Column,

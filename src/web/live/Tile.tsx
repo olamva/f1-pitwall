@@ -38,7 +38,7 @@ const layer = (spot: Spot | undefined, editing: boolean) => {
   if (!spot) return "absolute inset-x-0 top-0";
   if (!spot.pinned) return "relative";
   return editing
-    ? "pointer-events-none relative z-[19] *:pointer-events-auto"
+    ? "pointer-events-none relative z-[19] bg-zinc-950 *:pointer-events-auto"
     : `relative z-[19] bg-zinc-950 ${spot.top ? "" : "pinned-top"}`;
 };
 
