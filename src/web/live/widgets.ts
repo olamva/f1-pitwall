@@ -40,7 +40,7 @@ const LIST = {
   },
   championship: {
     title: "Championship",
-    only: "Shows in races with a title fight.",
+    only: "Shows in races.",
     height: "shrink",
   },
   runs: {
