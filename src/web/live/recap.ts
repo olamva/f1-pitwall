@@ -36,6 +36,9 @@ const tally = (ids: string[]) =>
     .map(([id, count]) => ({ id, count }))
     .sort((a, b) => b.count - a.count);
 
+const drive = (d: { grid: number; position: number }) =>
+  d.grid - d.position - 1.25 * d.position;
+
 const drives = (s: Season) =>
   s.races
     .flatMap((r) =>
@@ -45,10 +48,7 @@ const drives = (s: Season) =>
           : [],
       ),
     )
-    .sort(
-      (a, b) =>
-        b.grid - b.position - (a.grid - a.position) || a.position - b.position,
-    )
+    .sort((a, b) => drive(b) - drive(a))
     .slice(0, 3);
 
 const closest = (s: Season) =>
