@@ -92,6 +92,8 @@ export type Practice = {
 
 export const SESSION_MS = 60 * 60_000;
 
+export type Calendar = { rounds: Round[]; testing: string | null };
+
 export type RaceArchive = {
   year: number;
   races: {

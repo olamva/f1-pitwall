@@ -11,11 +11,9 @@ export const startAt = (r: Round) =>
   );
 
 export const offSeason = (s: Season, now: number) => {
-  if (now > raceAt(s.rounds.at(-1)) + AFTER)
-    return { year: s.year, next: [] as Round[] };
+  if (now > raceAt(s.rounds.at(-1)) + AFTER) return s.year;
   const first = s.rounds[0];
-  if (!s.races.length && !(first && startAt(first) <= now))
-    return { year: s.year - 1, next: s.rounds };
+  if (!s.races.length && !(first && startAt(first) <= now)) return s.year - 1;
   return null;
 };
 

@@ -33,7 +33,7 @@ import { audio, transcript } from "./radio.ts";
 import { pace } from "./pace.ts";
 import * as push from "./push.ts";
 import * as reminders from "./reminders.ts";
-import { season, seasonYear } from "./season.ts";
+import { calendar, season, seasonYear } from "./season.ts";
 import * as settings from "./settings.ts";
 import { circuitTracks } from "./tracks.ts";
 import { expand, type Session } from "./timing.ts";
@@ -113,6 +113,16 @@ app.get("/api/:kind{(?:results|standings|tracks|season)}/:year", async (c) => {
   )
     return c.json({ error: "Invalid season." }, 400);
   return c.json(await YEARLY[c.req.param("kind") as keyof typeof YEARLY](year));
+});
+app.get("/api/calendar/:year", async (c) => {
+  const year = Number(c.req.param("year"));
+  if (
+    !Number.isInteger(year) ||
+    year < 1950 ||
+    year > new Date().getUTCFullYear() + 1
+  )
+    return c.json({ error: "Invalid season." }, 400);
+  return c.json(await calendar(year));
 });
 app.get("/api/drivers/:id", async (c) => {
   const id = c.req.param("id");

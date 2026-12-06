@@ -1,5 +1,7 @@
 import {
   SESSION_MS,
+  type Calendar,
+  type Round,
   type SeasonStandings,
   type StandingRow,
 } from "../shared/season.ts";
@@ -161,6 +163,51 @@ export const portraits = (year: number): Promise<Map<string, Face>> => {
   const wait = new Promise((r) => setTimeout(r, faces.has(year) ? 0 : 2000));
   return Promise.race([fresh, wait]).then(last, last);
 };
+
+const KEYS: Record<string, keyof Round["sessions"]> = {
+  "Practice 1": "fp1",
+  "Practice 2": "fp2",
+  "Practice 3": "fp3",
+  "Sprint Qualifying": "sprintQualifying",
+  Sprint: "sprint",
+  Qualifying: "qualifying",
+  Race: "race",
+};
+
+export const openCalendar = (meetings: any[], sessions: any[]): Calendar => {
+  const live = sessions.filter((s) => !s.is_cancelled);
+  const at = (s: any) => new Date(s.date_start).toISOString();
+  const testing = meetings.filter((m) => /testing/i.test(m.meeting_name));
+  const rounds = meetings
+    .filter((m) => !m.is_cancelled && !testing.includes(m))
+    .map((m, i): Round => {
+      const own = live.filter((s) => s.meeting_key === m.meeting_key);
+      const find = (key: string) =>
+        own.find((s) => KEYS[s.session_name] === key);
+      return {
+        round: i + 1,
+        name: m.meeting_name,
+        circuit: m.circuit_short_name,
+        circuitId: "",
+        country: m.country_name,
+        lat: 0,
+        long: 0,
+        sessions: Object.fromEntries(
+          Object.values(KEYS).map((k) => [k, find(k) ? at(find(k)) : null]),
+        ) as Round["sessions"],
+      };
+    });
+  const first = live.find((s) =>
+    testing.some((m) => m.meeting_key === s.meeting_key),
+  );
+  return { rounds, testing: first ? at(first) : null };
+};
+
+export const calendar = async (year: number) =>
+  openCalendar(
+    await get(`meetings?year=${year}`),
+    await get(`sessions?year=${year}`),
+  );
 
 const outcome = (row: any, laps: number): [string, string] =>
   row.dsq

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import type { Round, Season } from "../../shared/season.ts";
+import type { Calendar, Season } from "../../shared/season.ts";
 import { useJson } from "../api.ts";
 import { useConfetti } from "../confetti.ts";
 import { useFavourite } from "../favourite.ts";
@@ -146,27 +146,30 @@ const TeamSlide = ({ season, team }: TeamSlideProps) => {
 
 interface RoadProps {
   season: Season;
-  next: Round[];
+  next: Calendar;
   onReplay: () => void;
 }
 
 const Road = ({ season, next, onReplay }: RoadProps) => {
   const now = Date.now();
   const finale = raceAt(season.rounds.at(-1));
-  const first = next[0];
+  const first = next.rounds[0];
   const target = first && startAt(first);
+  const testing = next.testing && Date.parse(next.testing);
   const done = target
     ? Math.min(1, Math.max(0, (now - finale) / (target - finale)))
     : 0;
   const steps = [
     [`${season.year} season complete`, date(finale), true],
     [
-      `${season.year + 1} calendar`,
-      next.length ? `${next.length} rounds` : "To come",
-      next.length > 0,
+      "Pre-season testing",
+      testing ? date(testing) : "TBA",
+      !!testing && now >= testing,
     ],
     [
-      first ? `Round 1 · ${first.name}` : "Round 1",
+      first
+        ? `Round 1 · ${first.name.replace(/Grand Prix$/, "GP")}`
+        : "Round 1",
       target ? date(target) : "TBA",
       false,
     ],
@@ -215,7 +218,9 @@ const Road = ({ season, next, onReplay }: RoadProps) => {
               className={`size-3 shrink-0 rounded-full border-2 ${reached ? "light:border-white light:bg-white border-[#e10600] bg-[#e10600]" : "border-zinc-600"}`}
             />
             <span className="grow font-semibold">{title}</span>
-            <span className="text-sm text-zinc-400">{when}</span>
+            <span className="text-sm whitespace-nowrap text-zinc-400">
+              {when}
+            </span>
           </li>
         ))}
       </ol>
@@ -231,7 +236,7 @@ const Road = ({ season, next, onReplay }: RoadProps) => {
   );
 };
 
-const useSlides = (season: Season, next: Round[], onReplay: () => void) => {
+const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
   const r = useMemo(() => recap(season), [season]);
   const fav = useFavourite();
   const mine = fav && favourite(season, fav.id);
@@ -297,7 +302,7 @@ const useSlides = (season: Season, next: Round[], onReplay: () => void) => {
 
 interface RecapProps {
   season: Season;
-  next: Round[];
+  next: Calendar;
 }
 
 const Recap = ({ season, next }: RecapProps) => {
@@ -352,16 +357,17 @@ interface LandingProps {
 }
 
 export const Landing = ({ season }: LandingProps) => {
-  const off = offSeason(season, Date.now());
+  const year = offSeason(season, Date.now());
   const past = useJson<Season>(
-    off && off.year !== season.year ? `/api/season/${off.year}` : null,
+    year && year !== season.year ? `/api/season/${year}` : null,
   );
-  if (!off) return <Countdown rounds={season.rounds} />;
-  const done = off.year === season.year ? season : past.data;
+  const next = useJson<Calendar>(year ? `/api/calendar/${year + 1}` : null);
+  if (!year) return <Countdown rounds={season.rounds} />;
+  const done = year === season.year ? season : past.data;
   if (!done) return <Loading error={past.error} />;
   return (
     <Spoiler season={done} year={done.year} kinds={KINDS}>
-      <Recap season={done} next={off.next} />
+      <Recap season={done} next={next.data ?? { rounds: [], testing: null }} />
     </Spoiler>
   );
 };
