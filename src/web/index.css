@@ -204,6 +204,14 @@
   --animate-roll: roll 480ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-hot-lap: hot-lap 1.6s linear infinite;
   --animate-pop: pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-slide: slide 420ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  @keyframes slide {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
 
   @keyframes pop {
     from {

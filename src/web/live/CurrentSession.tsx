@@ -27,7 +27,8 @@ import { Loading, LoadingRound } from "../Loading.tsx";
 import { useLiveSpoiler } from "../Spoiler.tsx";
 import { useActive, useBack } from "../Swipe.tsx";
 import { Board } from "./Board.tsx";
-import { Countdown, current, roundAt } from "./Countdown.tsx";
+import { current, roundAt } from "./Countdown.tsx";
+import { Landing } from "./Recap.tsx";
 import { clip } from "./Panels.tsx";
 import { ReplayBar } from "./ReplayBar.tsx";
 import { ScrubCard } from "./ScrubCard.tsx";
@@ -463,6 +464,6 @@ export const LiveSession = ({ season, info }: LiveSessionProps) => {
       </p>
     </div>
   ) : (
-    <Countdown rounds={season.data.rounds} />
+    <Landing season={season.data} />
   );
 };
