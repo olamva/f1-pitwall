@@ -1,150 +1,28 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Calendar, Season } from "../../shared/season.ts";
 import { useJson } from "../api.ts";
-import { useConfetti } from "../confetti.ts";
 import { useFavourite } from "../favourite.ts";
 import { Flag } from "../Flag.tsx";
-import { BUST, Figure } from "../Headshot.tsx";
 import { Loading } from "../Loading.tsx";
 import { Spoiler } from "../Spoiler.tsx";
 import { KINDS } from "../spoilers.ts";
-import { logoSrc } from "../TeamLogo.tsx";
-import { GOLD } from "../stats/Champion.tsx";
-import { TeamNumber } from "../stats/TeamNumber.tsx";
 import { Countdown } from "./Countdown.tsx";
 import { offSeason, raceAt, recap, standing, startAt } from "./recap.ts";
+import {
+  ChampionSlide,
+  Facts,
+  LABEL,
+  Stat,
+  Tag,
+  TeamSlide,
+  TeamTitle,
+} from "./RecapSlides.tsx";
 
 const DAY = 86_400_000;
-const KICKER = "font-f1-wide text-sm uppercase xl:text-[1.1vw]";
-const LABEL = `${KICKER} text-zinc-300`;
-const TITLE = "font-f1 text-xl font-bold sm:text-3xl xl:text-[2.6vw]";
-const NOTE = "max-w-md text-zinc-400 xl:max-w-[40vw] xl:text-[1.4vw]";
 
 const date = (ms: number) =>
   new Date(ms).toLocaleDateString([], { day: "numeric", month: "short" });
-
-interface StatProps {
-  label: string;
-  big: ReactNode;
-  title: ReactNode;
-  note?: ReactNode;
-  children?: ReactNode;
-}
-
-const Stat = ({ label, big, title, note, children }: StatProps) => (
-  <>
-    <span className={LABEL}>{label}</span>
-    <span className="tabular font-f1 text-[15vw] leading-none font-bold whitespace-nowrap md:text-9xl xl:text-[9vw]">
-      {big}
-    </span>
-    <h2 className={TITLE}>{title}</h2>
-    {note && <p className={NOTE}>{note}</p>}
-    {children}
-  </>
-);
-
-type Summary = ReturnType<typeof recap>;
-
-interface ChampionSlideProps {
-  season: Season;
-  champion: NonNullable<Summary["champion"]>;
-}
-
-const ChampionSlide = ({ season, champion }: ChampionSlideProps) => {
-  const d = season.drivers.find((x) => x.id === champion.id);
-  const team = season.teams.find((t) => t.id === d?.team)?.name;
-  const decider = season.rounds.find((r) => r.round === champion.decider);
-  useConfetti(
-    true,
-    season.year,
-    `champion-${season.year}-drivers-${champion.id}`,
-  );
-  const stats = [
-    ["Points", champion.points],
-    ["Wins", champion.wins],
-    ["Podiums", champion.podiums],
-    ["Margin", `+${champion.margin}`],
-  ] as const;
-  return (
-    <>
-      <span className={`${KICKER} text-[#ebd08a]`}>
-        {season.year} World Champion
-      </span>
-      <div className="relative h-56 w-64 sm:h-72 sm:w-80 xl:h-[22vw] xl:w-[26vw]">
-        {d && (
-          <TeamNumber
-            id={d.id}
-            number={d.number}
-            color={GOLD}
-            className="absolute inset-x-0 top-0 flex h-[70%] justify-center text-[10rem] opacity-90"
-          />
-        )}
-        <Figure
-          id={champion.id}
-          pose="front"
-          transform={BUST(0.42)}
-          className="absolute inset-x-0 bottom-0 mx-auto h-full mask-b-from-70%"
-        />
-      </div>
-      <h2
-        className="font-f1 bg-clip-text text-4xl leading-none font-black text-transparent sm:text-6xl xl:text-[4.5vw]"
-        style={{ backgroundImage: GOLD }}
-      >
-        {d?.name ?? champion.id}
-      </h2>
-      <p className={NOTE}>
-        {team}
-        {decider && (
-          <>
-            {" · clinched at "}
-            <Flag country={decider.country} />
-            {decider.name}
-          </>
-        )}
-      </p>
-      <dl className="mt-2 grid w-full max-w-md grid-cols-4 gap-2 border-t border-zinc-700 pt-3 xl:max-w-[40vw]">
-        {stats.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-[10px] tracking-wider text-zinc-400 uppercase xl:text-[0.8vw]">
-              {label}
-            </dt>
-            <dd className="tabular font-f1 text-2xl font-bold sm:text-3xl xl:text-[2.4vw]">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </>
-  );
-};
-
-interface TeamSlideProps {
-  season: Season;
-  team: NonNullable<Summary["team"]>;
-}
-
-const TeamSlide = ({ season, team }: TeamSlideProps) => {
-  const src = logoSrc(team.id, 600);
-  return (
-    <Stat
-      label="Constructors' Champions"
-      big={
-        src ? (
-          <img
-            src={src}
-            alt=""
-            className="mx-auto h-32 object-contain sm:h-44 xl:h-[12vw]"
-          />
-        ) : (
-          team.points
-        )
-      }
-      title={season.teams.find((t) => t.id === team.id)?.name ?? team.id}
-      note={`${team.points} points · ${team.wins} wins`}
-    />
-  );
-};
 
 interface RoadProps {
   season: Season;
@@ -169,9 +47,14 @@ const Road = ({ season, next, onReplay }: RoadProps) => {
       !!testing && now >= testing,
     ],
     [
-      first
-        ? `Round 1 · ${first.name.replace(/Grand Prix$/, "GP")}`
-        : "Round 1",
+      first ? (
+        <>
+          Round 1 in <Flag country={first.country} />
+          {first.country}
+        </>
+      ) : (
+        "Round 1"
+      ),
       target ? date(target) : "TBA",
       false,
     ],
@@ -214,8 +97,8 @@ const Road = ({ season, next, onReplay }: RoadProps) => {
         </div>
       </div>
       <ol className="w-full max-w-xs space-y-3 text-left xl:max-w-[24vw] xl:text-[1.1vw]">
-        {steps.map(([title, when, reached]) => (
-          <li key={title} className="flex items-center gap-3">
+        {steps.map(([title, when, reached], n) => (
+          <li key={n} className="flex items-center gap-3">
             <span
               className={`size-3 shrink-0 rounded-full border-2 ${reached ? "light:border-white light:bg-white border-[#e10600] bg-[#e10600]" : "border-zinc-600"}`}
             />
@@ -243,11 +126,8 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
   const fav = useFavourite();
   const mine = fav && standing(season, fav.id);
   const rest = r.rest && standing(season, r.rest.id);
-  const name = (id: string) =>
-    season.drivers.find((d) => d.id === id)?.name ?? id;
-  const surname = (id: string) => name(id).split(" ").at(-1);
-  const teamName = (id: string) =>
-    season.teams.find((t) => t.id === id)?.name ?? id;
+  const driver = (id: string) => season.drivers.find((d) => d.id === id);
+  const surname = (id: string) => (driver(id)?.name ?? id).split(" ").at(-1);
   const round = (n: number) => season.rounds.find((x) => x.round === n);
   const where = (n: number) => (
     <>
@@ -255,18 +135,21 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
       {round(n)?.name.replace(/Grand Prix$/, "GP")}
     </>
   );
-  const code = (id: string) =>
-    season.drivers.find((d) => d.id === id)?.code ?? id;
-  const summary = (s: NonNullable<ReturnType<typeof standing>>) => (
-    <>
-      {s.points} points
-      {s.best && (
-        <>
-          {` · best finish P${s.best.position} at `}
-          {where(s.best.round)}
-        </>
-      )}
-    </>
+  const facts = (s: NonNullable<ReturnType<typeof standing>>) => (
+    <Facts
+      items={[
+        ["Points", s.points],
+        ...(s.best
+          ? [
+              [
+                "Best finish",
+                `P${s.best.position}`,
+                where(s.best.round),
+              ] as const,
+            ]
+          : []),
+      ]}
+    />
   );
   const [drive, ...drives] = r.drives;
   const duel = r.teammates;
@@ -278,14 +161,22 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
         label="Race winners"
         big={r.winners.length}
         title="different winners"
-        note={r.winners.map((w) => `${code(w.id)} ${w.count}`).join(" · ")}
-      />
+      >
+        <ul className="mt-2 flex max-w-md flex-wrap justify-center gap-x-5 gap-y-3 xl:max-w-[40vw] xl:text-[1.1vw]">
+          {r.winners.map((w) => (
+            <li key={w.id} className="flex items-center gap-2">
+              <Tag d={driver(w.id)} />
+              <span className="tabular font-f1 font-bold">{w.count}</span>
+            </li>
+          ))}
+        </ul>
+      </Stat>
     ),
     drive && (
       <Stat
         label="Drives of the year"
         big={`P${drive.grid} → P${drive.position}`}
-        title={name(drive.driver)}
+        title={<Tag d={driver(drive.driver)} full />}
         note={where(drive.round)}
       >
         <ol className="mt-3 w-full max-w-sm space-y-2 text-left text-sm xl:max-w-[30vw] xl:text-[1vw]">
@@ -297,7 +188,7 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
               <span className="tabular font-f1 w-24 font-bold whitespace-nowrap">
                 P{d.grid} → P{d.position}
               </span>
-              <span className="font-semibold">{code(d.driver)}</span>
+              <Tag d={driver(d.driver)} />
               <span className="ml-auto truncate text-zinc-400">
                 {where(d.round)}
               </span>
@@ -310,7 +201,7 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
       <Stat
         label="Places gained"
         big={`+${r.mover.total}`}
-        title={name(r.mover.id)}
+        title={<Tag d={driver(r.mover.id)} full />}
         note={`from the grid to the flag in ${r.mover.races} races`}
       />
     ),
@@ -318,7 +209,7 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
       <Stat
         label="Most poles"
         big={r.pole.count}
-        title={name(r.pole.id)}
+        title={<Tag d={driver(r.pole.id)} full />}
         note={`pole positions in ${season.year}`}
       />
     ),
@@ -326,29 +217,40 @@ const useSlides = (season: Season, next: Calendar, onReplay: () => void) => {
       <Stat
         label="Closest teammates"
         big={`${duel.quali[0]}–${duel.quali[1]}`}
-        title={`${surname(duel.a)} vs ${surname(duel.b)}`}
-        note={`${teamName(duel.team)} · qualifying head-to-head${duel.gap === null ? "" : ` · ${Math.abs(duel.gap).toFixed(3)}s median gap`}`}
-      />
+        title={
+          <TeamTitle team={duel.team}>
+            {surname(duel.a)} vs {surname(duel.b)}
+          </TeamTitle>
+        }
+        note="in the qualifying head-to-head"
+      >
+        <Facts
+          items={[
+            ["Races", `${duel.race[0]}–${duel.race[1]}`],
+            ...(duel.gap === null
+              ? []
+              : [["Median gap", `${Math.abs(duel.gap).toFixed(3)}s`] as const]),
+          ]}
+        />
+      </Stat>
     ),
     r.rest && rest && (
       <Stat
         label="Best of the rest"
         big={`P${rest.position}`}
-        title={name(r.rest.id)}
-        note={
-          <>
-            {teamName(r.rest.team)} · {summary(rest)}
-          </>
-        }
-      />
+        title={<Tag d={driver(r.rest.id)} full />}
+      >
+        {facts(rest)}
+      </Stat>
     ),
     mine && (
       <Stat
         label="Your driver"
         big={`P${mine.position}`}
-        title={name(fav.id)}
-        note={summary(mine)}
-      />
+        title={<Tag d={driver(fav.id)} full />}
+      >
+        {facts(mine)}
+      </Stat>
     ),
     <Road season={season} next={next} onReplay={onReplay} />,
   ].filter(Boolean);
