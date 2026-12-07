@@ -24,40 +24,22 @@ pnpm test
 Set `LIVE_REPLAY` to a file in `recordings/` to replay a recorded session as a live session. See the [live replay skill](.claude/skills/live-replay/SKILL.md).
 The F1 archive returns HTTP 401 without an F1TV token, so replays and the session list need one. Save a token in Settings.
 The server keeps the token in the `data` folder of the checkout. Set `DATA_DIR` to use a different folder, and set it to an empty value to keep data only in memory.
-Put `DATA_DIR=<absolute path to the main checkout>/data` in `.env` in the main checkout to share the token with all worktrees. `pnpm dev` reads that file in each worktree. A `.env` in the worktree overrides it.
-Read an archive file with the saved token from a worktree. For example, `Meetings[].Circuit.Key` in `2026/Index.json` gives the circuit keys of the season:
-
-```sh
-node --env-file="$(git rev-parse --path-format=absolute --git-common-dir)/../.env" --input-type=module -e 'const t = await import("./src/server/token.ts"); await t.load(); const { archive } = await import("./src/server/origin.ts"); process.stdout.write(await (await archive(process.argv[1])).text())' 2026/Index.json
-```
 
 Stop `pnpm dev` with Ctrl+C. The command stops both servers and the Node watcher.
 The command checks both ports before startup.
 Wait for both readiness messages before opening the printed Vite URL.
 If the server prints `Failed running 'src/server/main.ts'`, read the error above it. Fix the error, or run `touch src/server/main.ts` to restart the server.
 Run `DEV_WATCH=0 pnpm dev` if file watchers report `EMFILE`. Vite then polls for edits. Restart the command after server edits.
-Give the command network permission if the sandbox blocks local ports.
 
 Jolpica requests share one queue per server, including sprint qualifying requests.
 The server retries HTTP 429 twice and follows `Retry-After` for waits of at most one minute.
 When a cached response is old, the server sends it and refreshes it in the background.
 The server preserves cached responses after a failed refresh. Longer cooldowns fail without sending more requests.
-With `DATA_DIR`, the server saves each response to `jolpica/v1/` in that directory. A restarted server, or a server in another worktree, reads the saved responses first.
+With `DATA_DIR`, the server saves each response to `jolpica/v1/` in that directory. A restarted server reads the saved responses first.
 The server does not refresh a response for a past season after it gets one from a later year.
-Start preview servers one at a time. Multiple servers share the upstream IP limit. Without a shared `DATA_DIR`, they also keep separate caches.
 See the [Jolpica rate limits](https://github.com/jolpica/jolpica-f1/blob/main/docs/rate_limits.md).
 
 `scripts/circuits.py` refreshes `src/server/circuits.json`. It needs UnityPy. Run `python3 -m venv /tmp/unitypy && /tmp/unitypy/bin/pip install UnityPy && /tmp/unitypy/bin/python scripts/circuits.py`.
-
-## T3 worktrees
-
-Import the `Setup Worktree` action from `t3.json` in T3 project settings once.
-Start each task in a new thread and worktree. The action updates the branch and installs dependencies.
-Run `CI=true pnpm install --frozen-lockfile` with network permission if an install requires confirmation without a terminal.
-Keep installation and checks in the same permission context. Keep dependencies separate for each worktree.
-After merge, run `pnpm worktree:cleanup . <pr-number> --branch-only --apply` from the task worktree. A workflow deletes the remote `screenshots/pr-<pr-number>` branch when the PR closes.
-The setup action also runs `pnpm worktree:cleanup --merged --apply` for tasks that merged after their thread stopped.
-The sweep removes each merged worktree unless a process uses it as its working directory. T3 can keep running.
 
 ## Deploy
 
@@ -84,7 +66,7 @@ Google sign-in uses the callback `https://<host>/.auth/login/google/callback`. T
 
 The server uses `F1_ORIGIN` as the base URL for F1 archives and live timing. The default is `https://livetiming.formula1.com`. That host refuses Oracle IP addresses, so `F1_ORIGIN` points to the Cloudflare relay in `relay/`. F1 lost the 2022 archive in a 2024 server migration. When F1 denies an archive file, the server gets it from the FastF1 mirror without the F1TV token.
 
-Two Azure accounts in the resource group `f1` make the transcripts. The Azure OpenAI account `f1-speech-b401e2` is in Norway East. The Azure Speech account `f1-voice-se-b401e2` is in Sweden Central. No tool manages them. The VM keeps their keys in `/etc/f1/env`.
+An Azure OpenAI account and an Azure Speech account make the transcripts. The VM keeps their keys in `/etc/f1/env`.
 
 ## Notifications
 

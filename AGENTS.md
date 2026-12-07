@@ -16,6 +16,19 @@ Coordinate changes to shared state with concurrent agents. Worktrees do not isol
 - the Azure transcript accounts, and GitHub settings and variables
 
 Run `PORT=0 VITE_PORT=0 pnpm dev` in each worktree. Point preview and Playwright checks at the Vite URL that it prints.
+Give `pnpm dev` network permission if the sandbox blocks local ports.
+Start preview servers one at a time. Multiple servers share the Jolpica IP limit. Without a shared `DATA_DIR`, they also keep separate caches.
+
+Import the `Setup Worktree` action from `t3.json` in T3 project settings once. The action updates the branch and installs dependencies.
+Run `CI=true pnpm install --frozen-lockfile` with network permission if an install requires confirmation without a terminal.
+Keep installation and checks in the same permission context. Keep dependencies separate for each worktree.
+
+Put `DATA_DIR=<absolute path to the main checkout>/data` in `.env` in the main checkout to share the F1TV token and the Jolpica cache with all worktrees. `pnpm dev` reads that file in each worktree. A `.env` in the worktree overrides it.
+Read an archive file with the saved token from a worktree. For example, `Meetings[].Circuit.Key` in `2026/Index.json` gives the circuit keys of the season:
+
+```sh
+node --env-file="$(git rev-parse --path-format=absolute --git-common-dir)/../.env" --input-type=module -e 'const t = await import("./src/server/token.ts"); await t.load(); const { archive } = await import("./src/server/origin.ts"); process.stdout.write(await (await archive(process.argv[1])).text())' 2026/Index.json
+```
 
 ## Bug reports
 
@@ -43,6 +56,9 @@ Do not merge a stack of pull requests. Do not force-push, bypass branch protecti
 
 When T3 reports that the checks passed, run `pnpm worktree:cleanup . <pr-number> --branch-only --apply`, then call `unwatch_pull_request`.
 The cleanup waits for auto-merge, verifies the merged PR, detaches the checkout, and deletes the local branches.
+A workflow deletes the remote `screenshots/pr-<pr-number>` branch when the PR closes.
+The setup action also runs `pnpm worktree:cleanup --merged --apply` for tasks that merged after their thread stopped.
+The sweep removes each merged worktree unless a process uses it as its working directory. T3 can keep running.
 Do not wait for deployment.
 File each papercut before your last `pnpm ship`. A later papercut cannot get to `main`, and it blocks the cleanup. Report that friction in the final response.
 If a task ends without a pull request, and `git status --porcelain` and `git log origin/main..HEAD` show nothing, run `git switch --detach` and then `git branch -d <branch>` in the task worktree.
