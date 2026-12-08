@@ -4,7 +4,6 @@ Treat a task as done only when its changes are in a pull request and merged into
 If a required step is blocked, report the current status and the blocker. Do not report the task as done.
 
 Use one branch and one worktree for each task. Use the branch that T3 creates. Do not create a second branch.
-If T3 skipped setup, run `git fetch origin main`, `git merge --ff-only origin/main`, and `CI=true pnpm install --frozen-lockfile` before edits.
 Create a new branch from `origin/main` only in a detached checkout.
 Keep edits in the task worktree. Do not change another task's branch or worktree.
 Before you edit, run `gh pr list --state open --json number,files`. If an open PR changes a file that you must change, keep the overlap small and tell the user.
@@ -19,7 +18,7 @@ Run `PORT=0 VITE_PORT=0 pnpm dev` in each worktree. Point preview and Playwright
 Give `pnpm dev` network permission if the sandbox blocks local ports.
 Start preview servers one at a time. Multiple servers share the Jolpica IP limit. Without a shared `DATA_DIR`, they also keep separate caches.
 
-Import the `Setup Worktree` action from `t3.json` in T3 project settings once. The action updates the branch and installs dependencies.
+Import the `Setup Worktree` action from `t3.json` in T3 project settings once. The action updates the branch and installs dependencies before the agent starts.
 Run `CI=true pnpm install --frozen-lockfile` with network permission if an install requires confirmation without a terminal.
 Keep installation and checks in the same permission context. Keep dependencies separate for each worktree.
 
@@ -40,22 +39,22 @@ Replay a reported gesture with `pnpm shot --drag`, or in the iOS Simulator for a
 ## Pull requests
 
 Ship with `pnpm ship "<commit message>" --body "<what changed and why>"`. Use the commit-style format.
-The command formats, commits, merges `origin/main`, runs the typecheck, test and build, pushes, opens the PR and turns on auto-merge.
+The command formats, commits, merges `origin/main`, runs the typecheck, test and build, and pushes.
+Then follow its output. It gives the title, body and head for `pull_request_create`, `pull_request_merge` and `watch_pull_request`.
 Run it again for each later commit. Follow its output for conflicts and for a PR that is already merged.
-Then call `link_pull_request` and `watch_pull_request`, and end the turn. T3 wakes the thread when the checks finish or a comment arrives.
-Load `link_pull_request`, `watch_pull_request` and `unwatch_pull_request` with one ToolSearch call.
-After a ship with `--hold`, call only `link_pull_request`. Call `watch_pull_request` after the user approves and you turn on auto-merge.
+Load `pull_request_create`, `pull_request_merge`, `pull_request_respond` and `watch_pull_request` with one ToolSearch call.
+T3 wakes the thread when a check fails, a comment arrives, or the PR merges.
 The lint allows 500 lines in each file and limits `complexity`. Run `pnpm --silent lint <file>` after you edit a file. A Claude Code hook does this for you.
 If a check fails, fix it and run `pnpm ship` again.
-Review the final diff. Resolve review feedback within the task scope. Resolve each review thread, because an open thread blocks auto-merge.
+Review the final diff. Resolve review feedback within the task scope. Resolve each review thread with `pull_request_respond`, because an open thread blocks auto-merge.
 Run each `gh` command as a separate shell call, so the allow rules apply.
 The user approves agents to merge minor visual changes and non-visual changes without more review.
 Do not merge a stack of pull requests. Do not force-push, bypass branch protection, or use `gh pr merge --admin`.
 
 ## After the merge
 
-When T3 reports that the checks passed, run `pnpm worktree:cleanup . <pr-number> --branch-only --apply`, then call `unwatch_pull_request`.
-The cleanup waits for auto-merge, verifies the merged PR, detaches the checkout, and deletes the local branches.
+When T3 reports that the PR merged, run `pnpm worktree:cleanup . <pr-number> --branch-only --apply`. The watch ends with the merge.
+The cleanup verifies the merged PR, detaches the checkout, and deletes the local branches.
 A workflow deletes the remote `screenshots/pr-<pr-number>` branch when the PR closes.
 The setup action also runs `pnpm worktree:cleanup --merged --apply` for tasks that merged after their thread stopped.
 The sweep removes each merged worktree unless a process uses it as its working directory. T3 can keep running.
@@ -99,5 +98,5 @@ Before you ship a touch, popover or sheet change, check it at phone size in the 
 Capture screenshots with `pnpm shot`, and follow `.claude/skills/screenshots/SKILL.md`. Do not use the T3 preview tools for screenshots.
 Show the before and after screenshots and ask for approval after the change is complete.
 Put the before and after screenshots in one image with `pnpm shot:compare`. Also show an after image that marks each change with a box, an arrow and a label.
-Ship with `--hold` until the user approves. Then run `gh pr merge <pr-number> --auto --merge` and call `watch_pull_request`.
+Ship with `--hold` until the user approves. Then call `pull_request_merge` with `auto` true and method `merge`, and `watch_pull_request` with `until` merged.
 Treat a missing approval as a blocker. Ask again if a later change alters the approved appearance.
