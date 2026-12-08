@@ -1,0 +1,13 @@
+{
+  "id": "a856c652",
+  "ts": "2026-12-02T16:30:30+00:00",
+  "text": "auto-mode classifier denies adding pnpm allow rules to .claude/settings.json and denies read-only prod journalctl via ssh",
+  "tags": [
+    "permissions"
+  ],
+  "who": "agent",
+  "model": "opus-5.5",
+  "session": "54bcae92",
+  "where": "/private/tmp/f1-workflow-fixes",
+  "branch": "t3/agent-workflow-fixes"
+}
