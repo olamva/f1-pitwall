@@ -1,0 +1,14 @@
+{
+  "id": "5b98134c",
+  "ts": "2026-12-03T11:12:53+00:00",
+  "text": "A node script that imports src/server/origin.ts gets 401 from the F1 archive: the F1TV token loads only with --env-file of the main checkout .env, as scripts/dev.ts does",
+  "tags": [
+    "docs",
+    "server"
+  ],
+  "who": "agent",
+  "model": "opus-5-5",
+  "session": "3ffc249f",
+  "where": "scripts/dev.ts",
+  "branch": "t3code/issue-292"
+}
