@@ -15,7 +15,7 @@ trap 'rm -rf "$DATA_DIR"; launchctl bootout "gui/$(id -u)/$LABEL"' EXIT
 MAIN=$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/..
 LOCAL=$(sed -n 's/^DATA_DIR=//p' "$MAIN/.env" 2>/dev/null)
 LOCAL=${LOCAL:-$MAIN/data}
-ssh -o BatchMode=yes ubuntu@82.70.43.201 'sudo cat /srv/f1/tokens.json' > "$DATA_DIR/tokens.json" || cp "$LOCAL/tokens.json" "$DATA_DIR/tokens.json" || { rm "$DATA_DIR/tokens.json"; echo "no F1TV tokens"; }
+ssh -o BatchMode=yes ubuntu@f1.ola-vassbotn.no 'sudo cat /srv/f1/tokens.json' > "$DATA_DIR/tokens.json" || cp "$LOCAL/tokens.json" "$DATA_DIR/tokens.json" || { rm "$DATA_DIR/tokens.json"; echo "no F1TV tokens"; }
 echo "start $(date -u +%FT%TZ)"
 cd "$REPO" || exit 1
 caffeinate -i node scripts/record.ts "$OUT" "$UNTIL" || exit 1

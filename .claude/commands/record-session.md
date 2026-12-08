@@ -38,7 +38,7 @@ The F1 server on the Minecraft A1 VM keeps the F1TV tokens in `/srv/f1/tokens.js
 Run this command from this worktree. It prints only `true` or `false`:
 
 ```sh
-{ ssh -o BatchMode=yes ubuntu@82.70.43.201 'sudo cat /srv/f1/tokens.json' || { m="$(git rev-parse --path-format=absolute --git-common-dir)/.."; d="$(sed -n 's/^DATA_DIR=//p' "$m/.env")"; cat "${d:-$m/data}/tokens.json"; }; } 2>/dev/null | node -e 'let s="";const c=(j)=>JSON.parse(Buffer.from(String(j).split(".")[1]??"e30","base64url"));process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(Object.values(JSON.parse(s||"{}")).some((t)=>[c(t).exp,c(c(t).SessionId).exp].some((e)=>e*1000>Date.now()))))'
+{ ssh -o BatchMode=yes ubuntu@f1.ola-vassbotn.no 'sudo cat /srv/f1/tokens.json' || { m="$(git rev-parse --path-format=absolute --git-common-dir)/.."; d="$(sed -n 's/^DATA_DIR=//p' "$m/.env")"; cat "${d:-$m/data}/tokens.json"; }; } 2>/dev/null | node -e 'let s="";const c=(j)=>JSON.parse(Buffer.from(String(j).split(".")[1]??"e30","base64url"));process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(Object.values(JSON.parse(s||"{}")).some((t)=>[c(t).exp,c(c(t).SessionId).exp].some((e)=>e*1000>Date.now()))))'
 ```
 
 If it prints `false`, tell the user that the recording will have no car positions. Continue.
