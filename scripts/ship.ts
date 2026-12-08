@@ -14,15 +14,15 @@ const { values: o, positionals } = parseArgs({
 if (o.help || positionals.length !== 1) {
   console.log(`pnpm ship "<commit message>" [options]
 
-Commit all changes, merge origin/main, run the checks, push, open the PR
-and turn on auto-merge. Run it again to push more commits to the same PR.
+Commit all changes, merge origin/main, run the checks and push. Print the
+PR title, body and head for the T3 pull request tools. Run it again to push
+more commits to the same PR.
 
   --body <text>     PR description. A validation line is added to it.
   --branch <name>   Rename the task branch first, such as t3/fix-map-labels
-  --hold            Do not turn on auto-merge, for a change that waits for visual approval
+  --hold            Do not ask for auto-merge, for a change that waits for visual approval
 
-The first commit on the branch is the PR title. Use the commit-style format.
-Pass --body again if an earlier run stopped before it opened the PR.`);
+The first commit on the branch is the PR title. Use the commit-style format.`);
   process.exit(o.help ? 0 : 1);
 }
 
@@ -79,35 +79,20 @@ for (const [script, , log] of failed)
 if (failed.length) process.exit(1);
 
 run("git", "push", "-q", "-u", "origin", "HEAD");
-const sha = run("git", "rev-parse", "--short", "HEAD");
-let pr: { number: number; url: string; state: string } | undefined;
-try {
-  pr = JSON.parse(run("gh", "pr", "view", "--json", "number,url,state"));
-} catch {}
-if (pr?.state !== "OPEN") {
-  const body =
-    `${o.body}\n\nValidation: \`pnpm typecheck\`, \`pnpm test\` and \`pnpm build\` pass.`.trim();
-  run(
-    "gh",
-    "pr",
-    "create",
-    "--base",
-    "main",
-    "--title",
-    run(
+console.log(
+  JSON.stringify({
+    title: run(
       "git",
       "log",
       "--no-merges",
       "--reverse",
       "--format=%s",
       "origin/main..HEAD",
-    ).split("\n")[0]!,
-    "--body",
-    body,
-  );
-  pr = JSON.parse(run("gh", "pr", "view", "--json", "number,url,state"));
-}
-if (!o.hold) run("gh", "pr", "merge", String(pr!.number), "--auto", "--merge");
+    ).split("\n")[0],
+    body: `${o.body}\n\nValidation: \`pnpm typecheck\`, \`pnpm test\` and \`pnpm build\` pass.`.trim(),
+    expectedHeadSha: run("git", "rev-parse", "HEAD"),
+  }),
+);
 console.log(
-  `PR ${pr!.url}, head ${sha}, auto-merge ${o.hold ? "off" : "on"}.\n${o.hold ? "Link it with the T3 pull request tools. Watch it after the user approves." : "Link and watch it with the T3 pull request tools, then end the turn."}`,
+  `Pushed. If the branch has no open PR, call pull_request_create with this title and body.${o.hold ? " Keep auto-merge off until the user approves." : " Then call pull_request_merge with auto true, method merge and expectedHeadSha, and watch_pull_request with until merged. End the turn."}`,
 );
