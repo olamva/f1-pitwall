@@ -47,6 +47,14 @@ Push to `main`. CI refreshes the bundled calendar, builds the amd64 image and pu
 
 `infra/oracle/launch.sh` launches the VM with `infra/oracle/cloud-init.yaml`. It retries until Oracle has capacity. `F1_SSH=ubuntu@<VM IP> infra/oracle/configure.sh` installs the quadlet `infra/oracle/f1.container` and the Caddy site, and restarts both. Caddy serves the app at `f1.ola-vassbotn.no`. Caddy compresses all responses except the `/api/*/stream` event streams. Caddy 2.6 holds compressed events in a buffer, so the browser gets no events. Caddy serves only HTTP/1.1 and HTTP/2. The firewall drops UDP port 443, so HTTP/3 requests from iOS fail with "Load failed". The container uses the host network on port 8080, because the host firewall rejects traffic from the podman bridge. The firewall also blocks port 8080 from outside.
 
+To host a fork:
+
+1. Push the fork to `main` once. The Deploy workflow pushes `ghcr.io/<owner>/f1-pitwall:latest`.
+2. Run `infra/oracle/launch.sh` with the OCI CLI profile `API`. Set `OCI_IDS` to a file with the line `SUB=<subnet OCID>`, `AD` to your availability domain, and `SSH_KEY` to your public key file.
+3. Point an A record for your domain at the VM. Then run `OWNER=<owner> DOMAIN=<domain> F1_SSH=ubuntu@<VM IP> infra/oracle/configure.sh`.
+4. Deploy the relay: run `pnpm dlx wrangler deploy` and `pnpm dlx wrangler secret put RELAY_KEY` in `relay/`. Set `F1_ORIGIN` to `https://<worker host>/<RELAY_KEY>`.
+5. Replace `f1.ola-vassbotn.no` in the `User-Agent` headers in `src/server/` and `scripts/sessions.ts` with your domain.
+
 The unit has `MemoryMax=700M`, and the VM has a 1 GB swap file. Run `sudo systemctl status f1` and `sudo journalctl -u f1 -f` on the VM for the memory, the state and the logs.
 
 The quadlet sets `DATA_DIR=/srv/f1`. The server keeps the F1TV tokens, the push subscriptions, the user settings, the transcripts and the pace cache in that directory. In production, the server also writes each live timing message of the current session to `$DATA_DIR/live`. After a restart, it reads these messages again, so that a TV delay starts at once. With an empty `DATA_DIR`, the server keeps the tokens in memory and turns off notifications and settings sync.
