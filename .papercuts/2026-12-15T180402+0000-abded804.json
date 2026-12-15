@@ -1,0 +1,11 @@
+{
+  "id": "abded804",
+  "ts": "2026-12-15T18:04:02+00:00",
+  "text": "pnpm shot failed: webkit-2370 browser missing from Playwright cache; needed playwright-core install webkit",
+  "tags": [],
+  "who": "agent",
+  "model": "claude-opus-5-5",
+  "session": "5d2f0d68",
+  "where": "/Users/olavassbotn/.t3/worktrees/f1-pitwall/t3-aba02ce2-7a62bd4671b2fd98",
+  "branch": "t3/champion-card-layout-fix"
+}

@@ -272,7 +272,7 @@ const Recap = ({ season, next }: RecapProps) => {
     if (i === last) localStorage.setItem("recap", String(season.year));
   }, [i, last, season.year]);
   return (
-    <section className="fixed inset-0 isolate grid content-center justify-items-center gap-3 px-4 pb-20 text-center sm:pb-0 xl:gap-[1vw]">
+    <section className="fixed inset-0 isolate grid content-center-safe justify-items-center gap-3 overflow-y-auto px-4 pb-20 text-center max-sm:pt-[calc(var(--page-top)+5.5rem)] sm:pb-0 xl:gap-[1vw]">
       <div className="spotlight fixed inset-0 -z-10" />
       {i < last && (
         <>
