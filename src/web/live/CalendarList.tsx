@@ -107,6 +107,19 @@ const remaining = (season: Season, sessions: SessionRef[]): Entry[] => {
     : [];
 };
 
+export const scheduled = (season: Season): SessionRef[] =>
+  season.rounds.flatMap((round) =>
+    schedule(round)
+      .filter((s) => +s.at < Date.now())
+      .map((s) => ({
+        path: "",
+        meeting: round.name,
+        country: round.country,
+        name: (LABEL[s.key] ?? s.key).replace(/^Practice /, "FP"),
+        start: `${s.at.toLocaleDateString("sv")}T${time(s.at)}`,
+      })),
+  );
+
 const started = (season: Season, sessions: SessionRef[]) => {
   const round = roundOf(season, sessions);
   return round &&

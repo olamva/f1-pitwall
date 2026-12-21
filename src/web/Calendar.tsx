@@ -14,7 +14,12 @@ import { SeasonData } from "./DriverCard.tsx";
 import { useFavourite } from "./favourite.ts";
 import { Flag } from "./Flag.tsx";
 import { Faces } from "./Headshot.tsx";
-import { CalendarList, kindOf, PastWeekend } from "./live/CalendarList.tsx";
+import {
+  CalendarList,
+  kindOf,
+  PastWeekend,
+  scheduled,
+} from "./live/CalendarList.tsx";
 import { LABEL as NAMES, roundAt } from "./live/Countdown.tsx";
 import { Replay } from "./live/CurrentSession.tsx";
 import { CardHead, OpenHint } from "./live/Schedule.tsx";
@@ -313,6 +318,9 @@ const useReplays = (
   );
 };
 
+const listed = (sessions: Loaded<SessionRef[]>, season: Season) =>
+  sessions.data ?? (sessions.error ? scheduled(season) : null);
+
 const loadingRound = (
   session: SessionRef,
   race: Race | undefined,
@@ -392,6 +400,7 @@ export const Calendar = ({ season, onPlaying }: CalendarProps) => {
         />
       </LoadingRound>
     );
+  const list = listed(sessions, season.data);
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4">
@@ -411,9 +420,9 @@ export const Calendar = ({ season, onPlaying }: CalendarProps) => {
         />
       </div>
       {current && !round ? (
-        sessions.data ? (
+        list ? (
           <CalendarList
-            sessions={sessions.data}
+            sessions={list}
             season={season.data}
             races={races}
             tracks={tracks}
@@ -422,7 +431,7 @@ export const Calendar = ({ season, onPlaying }: CalendarProps) => {
             onOpen={open}
           />
         ) : (
-          <Loading error={sessions.error} />
+          <Loading />
         )
       ) : (
         <Races
