@@ -100,7 +100,6 @@ export async function schedule(
     calendar(year, request),
     calendar(year + 1, request).catch(() => []),
   ]);
-  if (!current.length) throw new Error(`calendar ${year}: empty season`);
   return windows([...current, ...next]);
 }
 
