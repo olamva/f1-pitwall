@@ -98,6 +98,19 @@ test("standings take OpenF1 totals once a race that Jolpica lacks has ended", as
   ]);
 });
 
+test("standings are empty before the first race of a season", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string) =>
+    url.includes("standings.json")
+      ? Response.json({ MRData: { StandingsTable: { StandingsLists: [] } } })
+      : new Response("", { status: 404 }),
+  );
+  assert.deepEqual(await standings(2027), {
+    year: 2027,
+    drivers: [],
+    constructors: [],
+  });
+});
+
 test("standings seat each driver in the team of the last race", async (t) => {
   const SEASON = "https://api.jolpi.ca/ergast/f1/2025";
   const seated = (driverId: string, constructorId: string) => ({

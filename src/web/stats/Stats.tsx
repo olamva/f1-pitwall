@@ -182,6 +182,13 @@ export const Stats = ({ season }: StatsProps) => {
                   {row()}
                   <Loading error={past.error} />
                 </div>
+              ) : !d.s.races.length ? (
+                <div className="space-y-4">
+                  {row()}
+                  <p className="bg-surface rounded-xl p-4 text-sm text-zinc-400">
+                    No race results are available for {year}.
+                  </p>
+                </div>
               ) : (
                 <Fragment key={d.s.year}>
                   {v === "Title fight" && (

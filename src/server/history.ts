@@ -132,14 +132,15 @@ export async function raceArchive(year: number): Promise<RaceArchive> {
 export async function standings(year: number): Promise<SeasonStandings> {
   const current = year === new Date().getUTCFullYear();
   const freshMs = current ? undefined : DAY;
-  const [drivers, constructors, last] = await Promise.all([
+  const [drivers, constructors] = await Promise.all([
     get(`${year}/driverstandings.json?limit=100`, freshMs),
     get(`${year}/constructorstandings.json?limit=100`, freshMs),
-    get(`${year}/last/results.json?limit=100`, freshMs),
   ]);
   const rows = (data: any, key: string): any[] =>
     data.StandingsTable.StandingsLists[0]?.[key] ?? [];
   const driverRows = rows(drivers, "DriverStandings");
+  if (!driverRows.length) return { year, drivers: [], constructors: [] };
+  const last = await get(`${year}/last/results.json?limit=100`, freshMs);
   const race = last.RaceTable.Races[0];
   const seat = seats(race?.Results);
   const table: SeasonStandings = {

@@ -66,17 +66,22 @@ export const App = () => {
   const blob = useRef<(offset: number, held: boolean) => void>(null);
   const logo = useRef<HTMLButtonElement>(null);
   const season = useJson<Season>("/api/season", 10 * 60_000);
+  const unraced = season.data && !season.data.races.length;
+  const last = useJson<Season>(
+    unraced ? `/api/season/${season.data!.year - 1}` : null,
+  );
+  const raced = unraced ? last : season;
   const faces = useMemo(
     () =>
       new Map(
-        season.data?.drivers.flatMap((d) => [
+        raced.data?.drivers.flatMap((d) => [
           [d.id, d],
           [d.code, d],
         ]),
       ),
-    [season.data],
+    [raced.data],
   );
-  usePreload(season.data?.drivers);
+  usePreload(raced.data?.drivers);
   const info = useJson<LiveInfo>("/api/live", 30_000);
   const tokenHidden = useTokenHidden();
   useEffect(() => {
@@ -159,21 +164,21 @@ export const App = () => {
                     <Calendar season={season} onPlaying={setReplaying} />
                   )}
                   {t === "Stats" &&
-                    (season.data ? (
+                    (raced.data ? (
                       <Spoiler
-                        season={season.data}
-                        year={season.data.year}
+                        season={raced.data}
+                        year={raced.data.year}
                         kinds={KINDS}
                       >
-                        <Stats season={season.data} />
+                        <Stats season={raced.data} />
                       </Spoiler>
                     ) : (
-                      <Loading error={season.error} />
+                      <Loading error={raced.error} />
                     ))}
                   {t === "Settings" && (
                     <Settings
-                      drivers={season.data?.drivers ?? []}
-                      teams={season.data?.teams ?? []}
+                      drivers={raced.data?.drivers ?? []}
+                      teams={raced.data?.teams ?? []}
                     />
                   )}
                 </Fragment>
