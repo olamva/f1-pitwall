@@ -130,12 +130,13 @@ export async function calendar(year: number): Promise<Calendar> {
   return { ...open, rounds: jolpica.length ? jolpica : open.rounds };
 }
 
-export const seasonYear = async (): Promise<number> =>
-  Number((await get("current.json?limit=100")).RaceTable.season);
+export const seasonYear = async (): Promise<number> => {
+  const { season, Races } = (await get("current.json?limit=100")).RaceTable;
+  return Number(season) - Number(!Races.length);
+};
 
-export async function season(
-  year: number | "current" = "current",
-): Promise<Season> {
+export async function season(year?: number): Promise<Season> {
+  year ??= await seasonYear();
   const [calendar, results, sprints, qualifying, ds, cs] = await Promise.all([
     get(`${year}.json?limit=100`),
     all(`${year}/results.json`, races),

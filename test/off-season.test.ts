@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Round, Season } from "../src/shared/season.ts";
 import { openCalendar } from "../src/server/openf1.ts";
+import { seasonYear } from "../src/server/season.ts";
 import { offSeason } from "../src/web/live/recap.ts";
 
 const round = (n: number, fp1: string, race: string): Round => ({
@@ -54,6 +55,21 @@ test("offSeason picks the season to recap", () => {
   ] as const;
   for (const [name, s, now, year] of cases)
     assert.equal(offSeason(s, at(now)), year, name);
+});
+
+test("the last season stays current until the new calendar is out", async (t) => {
+  let now = at("2027-01-01T12:00:00Z");
+  let races: unknown[] = [];
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ MRData: { RaceTable: { season: "2027", Races: races } } }),
+  );
+  assert.equal(await seasonYear(), 2026);
+  races = [{}];
+  now = at("2027-01-10T12:00:00Z");
+  await seasonYear();
+  await new Promise((done) => setTimeout(done, 500));
+  assert.equal(await seasonYear(), 2027);
 });
 
 test("openCalendar numbers the rounds without testing", () => {
