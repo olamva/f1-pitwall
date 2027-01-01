@@ -244,9 +244,9 @@ console.log(
   }),
 );
 const booted = spawnSync(
-  "xcrun",
-  ["simctl", "list", "devices", "booted", "--json"],
-  { encoding: "utf8" },
+  "/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl",
+  ["list", "devices", "booted", "--json"],
+  { encoding: "utf8", timeout: 10_000 },
 );
 const simulators =
   booted.status !== 0
