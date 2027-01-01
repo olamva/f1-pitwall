@@ -56,6 +56,13 @@ test("a failed next-season request keeps the current schedule", async () => {
   );
 });
 
+test("a season without published races has an empty schedule", async () => {
+  assert.deepEqual(
+    await schedule(at("2027-01-01T12:00:00Z"), async () => response([])),
+    [],
+  );
+});
+
 test("each session gets one reminder 15 minutes and one 5 minutes before it starts", () => {
   const result = windows([race("2026-10-04", "14:03:00Z")]);
   const sent = [];
