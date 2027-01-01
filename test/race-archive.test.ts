@@ -122,7 +122,10 @@ test("race archive lists a round once its first practice ends, before the round 
 });
 
 test("results and season fill a finished race from OpenF1 and the timing archive until Jolpica has its results", async (t) => {
-  t.mock.method(Date, "now", () => Date.parse("2026-10-25T23:00:00Z"));
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-10-25T23:00:00Z"),
+  });
   t.mock.method(globalThis, "setTimeout", (callback: () => void) =>
     queueMicrotask(callback),
   );
